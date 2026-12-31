@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { CalendarDays, CloudOff, Home, Inbox, Plus, RefreshCw, Search, Settings, Sparkles } from 'lucide-react'
+import { Bell, CalendarDays, CloudOff, Home, Inbox, Plus, RefreshCw, Search, Settings, Sparkles } from 'lucide-react'
 import { useApp, useUi } from '../state/app'
 import { useAuth } from '../state/auth'
 import { CreateSheet } from './CreateSheet'
@@ -35,6 +35,7 @@ export function Shell() {
         </div>
         <nav className="flex flex-col gap-1">
           {TABS.slice(0, 2).map((t) => sideLink(t, 0))}
+          {sideLink({ to: '/reminders', label: 'My reminders', icon: Bell, filled: HomeFilled }, 0)}
           <button onClick={() => openCreate()} className="tap my-1 flex items-center gap-3 rounded-full bg-ink px-3.5 py-2 text-sm font-medium text-bg hover:opacity-85">
             <Plus size={19} strokeWidth={2.2} /> Create
           </button>

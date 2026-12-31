@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Bell, Check, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Plus, Search, Sparkles, Video } from 'lucide-react'
+import { AlertTriangle, Bell, Check, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Search, Sparkles, Video } from 'lucide-react'
 import { useActions, useApp, useConflicts, useNow, useReminderMap, useTz, useUi, useUnified } from '../state/app'
 import { useAuth } from '../state/auth'
-import { Badge, Button, CircleBtn, cx } from '../components/ui'
+import { Badge, CircleBtn, cx } from '../components/ui'
 import { EventRowItem, KIND_ICON } from '../components/EventRow'
 import { addDays, agoShort, dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
 import { activityStatus, workHighlights } from '../lib/work'
@@ -18,7 +18,7 @@ export default function HomePage() {
   const now = useNow()
   const tz = useTz()
   const { user } = useAuth()
-  const { openCreate, openSearch, openAssistant, openActions } = useUi()
+  const { openSearch, openAssistant, openActions } = useUi()
   const actions = useActions()
   const hydrated = useApp((s) => s.hydrated)
   const unread = useApp((s) => s.notifications.filter((n) => n.status === 'active').length)
@@ -55,8 +55,97 @@ export default function HomePage() {
     </>
   )
 
+  const weekCard = (
+  <Link to="/schedule" className="tap block rounded-card border border-line bg-surface p-4 shadow-card">
+    <p className="mb-3 text-[13px] font-medium text-sub">This week</p>
+    <div className="grid grid-cols-7 gap-1.5">
+      {Array.from({ length: 7 }, (_, i) => {
+        const key = addDays(today, i)
+        const has = events.some((e) => !e.completed_at && dayKey(e.starts_at, tz) === key)
+        return (
+          <div key={key} className={cx('flex flex-col items-center gap-1 rounded-full py-2', i === 0 && 'bg-ink text-bg')}>
+            <span className={cx('text-[10.5px] font-medium uppercase', i === 0 ? 'opacity-70' : 'text-sub')}>{fmtDayKey(key, { weekday: 'short' }).slice(0, 3)}</span>
+            <span className="text-[15px] font-semibold">{Number(key.slice(8, 10))}</span>
+            <span className={cx('size-1.5 rounded-full', has ? (i === 0 ? 'bg-bg' : 'bg-accent') : 'bg-transparent')} />
+          </div>
+        )
+      })}
+    </div>
+  </Link>
+
+  )
+
+  const appsCard = (
+  <>
+  {linked.length === 0 ? (
+    <Link to="/settings#apps" className="tap block rounded-card border border-line bg-surface p-5 shadow-card">
+      <div className="flex items-center -space-x-2">
+        {(['google_classroom', 'teams', 'google_calendar', 'outlook', 'gmail'] as const).map((id) => (
+          <span key={id} className="grid size-10 place-items-center rounded-full border-2 border-surface bg-white shadow-sm">
+            <img src={logoFor(id)} alt="" className="size-5 object-contain" />
+          </span>
+        ))}
+      </div>
+      <p className="mt-4 text-[17px] font-semibold tracking-tight">Bring your classes and meetings here</p>
+      <p className="mt-1 text-sm leading-snug text-sub">Connect Classroom, Teams, Calendar and more, and Remindly will keep every deadline in one place.</p>
+      <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent">
+        Connect an app <ChevronRight size={16} />
+      </span>
+    </Link>
+  ) : (
+    <div className="rounded-card border border-line bg-surface shadow-card">
+      <div className="px-5 pb-2 pt-5">
+        <p className="flex items-center gap-2 text-[17px] font-semibold tracking-tight">
+          {needsAttention > 0 ? (
+            <>
+              <span className="grid size-5 place-items-center rounded-full bg-warning text-white">
+                <AlertTriangle size={12} strokeWidth={2.6} />
+              </span>
+              {needsAttention} app{needsAttention === 1 ? '' : 's'} need{needsAttention === 1 ? 's' : ''} attention
+            </>
+          ) : allSynced ? (
+            <>
+              <span className="grid size-5 place-items-center rounded-full bg-success text-white">
+                <Check size={13} strokeWidth={3} />
+              </span>
+              You're all caught up
+            </>
+          ) : (
+            'Getting your apps ready'
+          )}
+        </p>
+      </div>
+      <div className="divide-y divide-line">
+        {linked.map((i) => {
+          const info = PROVIDERS[i.provider]
+          const logo = logoFor(i.provider)
+          const Icon = info.icon
+          const bad = i.status === 'permission_expired'
+          const line = bad ? 'Sign-in expired. Reconnect to keep syncing.' : i.status === 'synchronizing' ? 'Syncing…' : i.last_synced_at ? `Nothing new · checked ${agoShort(i.last_synced_at, now)}` : 'Waiting for the first sync'
+          return (
+            <Link key={i.id} to={`/apps/${i.provider}`} className="tap flex items-center gap-3 px-5 py-3 hover:bg-muted/50">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-white">{logo ? <img src={logo} alt="" className="size-5 object-contain" /> : <Icon size={18} />}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium">{info.name}</span>
+                <span className={cx('block truncate text-xs', bad ? 'text-warning' : 'text-sub')}>{line}</span>
+                <span className="block truncate text-xs text-sub/80">Watches {info.provides.slice(0, 3).join(', ').toLowerCase()}</span>
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-sub" />
+            </Link>
+          )
+        })}
+      </div>
+      <Link to="/settings#apps" className="tap flex items-center justify-between rounded-b-card border-t border-line px-5 py-3.5 text-sm font-medium text-accent hover:bg-muted/50">
+        {linked.length < 7 ? 'Connect more apps' : 'Manage apps'} <ChevronRight size={16} />
+      </Link>
+    </div>
+  )}
+  </>
+  )
+
   return (
-    <div className="space-y-7 lg:max-w-2xl">
+    <div className="lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-10">
+    <div className="space-y-7">
       <div className="flex items-center justify-between md:hidden">
         <Link to="/profile" aria-label="Profile" className="tap grid size-11 place-items-center rounded-full border border-line bg-surface text-sm font-semibold shadow-card">
           {initial}
@@ -85,9 +174,6 @@ export default function HomePage() {
           </p>
         </div>
         <div className="flex items-center gap-2 max-md:hidden">
-          <Button variant="primary" icon={Plus} onClick={() => openCreate()}>
-            Create
-          </Button>
           {tools}
         </div>
       </header>
@@ -130,88 +216,8 @@ export default function HomePage() {
 
       {hydrated && !hasOverview && coming.length === 0 && (
         <div className="anim-fade space-y-4">
-          {/* this week, from real data */}
-          <Link to="/schedule" className="tap block rounded-card border border-line bg-surface p-4 shadow-card">
-            <p className="mb-3 text-[13px] font-medium text-sub">This week</p>
-            <div className="grid grid-cols-7 gap-1.5">
-              {Array.from({ length: 7 }, (_, i) => {
-                const key = addDays(today, i)
-                const has = events.some((e) => !e.completed_at && dayKey(e.starts_at, tz) === key)
-                return (
-                  <div key={key} className={cx('flex flex-col items-center gap-1 rounded-full py-2', i === 0 && 'bg-ink text-bg')}>
-                    <span className={cx('text-[10.5px] font-medium uppercase', i === 0 ? 'opacity-70' : 'text-sub')}>{fmtDayKey(key, { weekday: 'short' }).slice(0, 3)}</span>
-                    <span className="text-[15px] font-semibold">{Number(key.slice(8, 10))}</span>
-                    <span className={cx('size-1.5 rounded-full', has ? (i === 0 ? 'bg-bg' : 'bg-accent') : 'bg-transparent')} />
-                  </div>
-                )
-              })}
-            </div>
-          </Link>
-
-          {/* apps: connect, or confirm what is connected */}
-          {linked.length === 0 ? (
-            <Link to="/settings#apps" className="tap block rounded-card border border-line bg-surface p-5 shadow-card">
-              <div className="flex items-center -space-x-2">
-                {(['google_classroom', 'teams', 'google_calendar', 'outlook', 'gmail'] as const).map((id) => (
-                  <span key={id} className="grid size-10 place-items-center rounded-full border-2 border-surface bg-white shadow-sm">
-                    <img src={logoFor(id)} alt="" className="size-5 object-contain" />
-                  </span>
-                ))}
-              </div>
-              <p className="mt-4 text-[17px] font-semibold tracking-tight">Bring your classes and meetings here</p>
-              <p className="mt-1 text-sm leading-snug text-sub">Connect Classroom, Teams, Calendar and more, and Remindly will keep every deadline in one place.</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent">
-                Connect an app <ChevronRight size={16} />
-              </span>
-            </Link>
-          ) : (
-            <div className="rounded-card border border-line bg-surface shadow-card">
-              <div className="px-5 pb-2 pt-5">
-                <p className="flex items-center gap-2 text-[17px] font-semibold tracking-tight">
-                  {needsAttention > 0 ? (
-                    <>
-                      <span className="grid size-5 place-items-center rounded-full bg-warning text-white">
-                        <AlertTriangle size={12} strokeWidth={2.6} />
-                      </span>
-                      {needsAttention} app{needsAttention === 1 ? '' : 's'} need{needsAttention === 1 ? 's' : ''} attention
-                    </>
-                  ) : allSynced ? (
-                    <>
-                      <span className="grid size-5 place-items-center rounded-full bg-success text-white">
-                        <Check size={13} strokeWidth={3} />
-                      </span>
-                      You're all caught up
-                    </>
-                  ) : (
-                    'Getting your apps ready'
-                  )}
-                </p>
-              </div>
-              <div className="divide-y divide-line">
-                {linked.map((i) => {
-                  const info = PROVIDERS[i.provider]
-                  const logo = logoFor(i.provider)
-                  const Icon = info.icon
-                  const bad = i.status === 'permission_expired'
-                  const line = bad ? 'Sign-in expired. Reconnect to keep syncing.' : i.status === 'synchronizing' ? 'Syncing…' : i.last_synced_at ? `Nothing new · checked ${agoShort(i.last_synced_at, now)}` : 'Waiting for the first sync'
-                  return (
-                    <Link key={i.id} to={`/apps/${i.provider}`} className="tap flex items-center gap-3 px-5 py-3 hover:bg-muted/50">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-white">{logo ? <img src={logo} alt="" className="size-5 object-contain" /> : <Icon size={18} />}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-medium">{info.name}</span>
-                        <span className={cx('block truncate text-xs', bad ? 'text-warning' : 'text-sub')}>{line}</span>
-                        <span className="block truncate text-xs text-sub/80">Watches {info.provides.slice(0, 3).join(', ').toLowerCase()}</span>
-                      </span>
-                      <ChevronRight size={16} className="shrink-0 text-sub" />
-                    </Link>
-                  )
-                })}
-              </div>
-              <Link to="/settings#apps" className="tap flex items-center justify-between rounded-b-card border-t border-line px-5 py-3.5 text-sm font-medium text-accent hover:bg-muted/50">
-                {linked.length < 7 ? 'Connect more apps' : 'Manage apps'} <ChevronRight size={16} />
-              </Link>
-            </div>
-          )}
+          <div className="lg:hidden">{weekCard}</div>
+          <div className="lg:hidden">{appsCard}</div>
         </div>
       )}
 
@@ -245,6 +251,11 @@ export default function HomePage() {
           </div>
         </section>
       )}
+    </div>
+    <aside className="sticky top-8 hidden space-y-4 lg:block">
+      {weekCard}
+      {appsCard}
+    </aside>
     </div>
   )
 }
