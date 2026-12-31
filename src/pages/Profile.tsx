@@ -1,23 +1,16 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, ChevronRight, LogOut, RefreshCw, Settings, Shield, Trash2 } from 'lucide-react'
-import { useActions, useApp, useNow, useStore, useUi } from '../state/app'
+import { Camera, ChevronRight, LogOut, Settings, Shield, Trash2 } from 'lucide-react'
+import { useApp, useStore, useUi } from '../state/app'
 import { useAuth } from '../state/auth'
 import { Button, Card, Confirm, PageHeader } from '../components/ui'
-import { agoShort } from '../lib/time'
 import { Avatar } from '../components/Avatar'
 import { clearAvatar, saveAvatar, useAvatar } from '../lib/avatar'
 
 export default function ProfilePage() {
   const { user, mode, signOut, deleteAccount } = useAuth()
   const store = useStore()
-  const actions = useActions()
   const { toast } = useUi()
-  const now = useNow()
-  const lastSynced = useApp((s) => s.lastSynced)
-  const syncing = useApp((s) => s.syncing)
-  const online = useApp((s) => s.online)
-  const pending = useApp((s) => s.pending)
   const plan = useApp((s) => s.plan)
   const [confirmDel, setConfirmDel] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -72,24 +65,6 @@ export default function ProfilePage() {
           <span className="flex-1 text-[15px]">Settings</span>
           <ChevronRight size={16} className="text-sub" />
         </Link>
-        <div className="flex items-center gap-3 px-4 py-3.5">
-          <RefreshCw size={18} className="shrink-0 text-sub" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px]">{mode === 'supabase' ? (online ? (syncing ? 'Syncing…' : 'Up to date') : 'Offline') : 'This device only'}</p>
-            <p className="text-xs text-sub">{mode === 'supabase' ? `Last synced ${agoShort(lastSynced, now)}${pending ? ` · ${pending} waiting` : ''}` : 'Add Supabase keys to sync across devices.'}</p>
-          </div>
-          {mode === 'supabase' && (
-            <Button size="sm" loading={syncing} onClick={() => void actions.refresh()}>
-              Sync now
-            </Button>
-          )}
-        </div>
-        <div className="flex items-start gap-3 px-4 py-3.5 text-sm text-sub">
-          <Shield size={18} className="mt-0.5 shrink-0" />
-          <p>
-            Remindly only stores what you create{mode === 'supabase' ? ', in your private account' : ', in this browser'}. Nothing is read from an app until you connect it and approve its permissions.
-          </p>
-        </div>
       </Card>
 
       <div className="space-y-2.5">
@@ -100,6 +75,13 @@ export default function ProfilePage() {
           Delete account and data
         </Button>
       </div>
+
+      <p className="flex items-start justify-center gap-2 px-4 text-center text-xs text-sub">
+        <Shield size={14} className="mt-px shrink-0" />
+        <span>
+          Remindly only stores what you create{mode === 'supabase' ? ', in your private account' : ', in this browser'}. Nothing is read from an app until you connect it and approve its permissions.
+        </span>
+      </p>
 
       <Confirm open={confirmDel} title="Delete your account?" body="This permanently deletes your account and every reminder, event and setting. This can't be undone." confirmLabel={deleting ? 'Deleting…' : 'Delete everything'} onCancel={() => setConfirmDel(false)} onConfirm={() => void doDelete()} />
     </div>

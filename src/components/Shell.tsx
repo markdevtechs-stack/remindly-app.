@@ -162,7 +162,7 @@ function tabLink({ to, label, icon: Icon, filled: Filled }: (typeof TABS)[number
       {({ isActive }) => (
         <span className={cx('relative flex h-[50px] w-full flex-col items-center justify-center gap-0.5 transition-colors duration-300', isActive ? 'text-ink' : 'text-sub')}>
           <span key={String(isActive)} className={cx('grid size-[22px] place-items-center', isActive && 'nav-pop')}>
-            {to === '/profile' ? <Avatar size={24} /> : isActive ? <Filled /> : <Icon size={21} strokeWidth={1.5} />}
+            {to === '/profile' ? <Avatar size={20} /> : isActive ? <Filled /> : <Icon size={21} strokeWidth={1.5} />}
           </span>
           <span className={cx('text-[10.5px] leading-none transition-[font-weight] duration-300', isActive ? 'font-semibold' : 'font-medium')}>{label}</span>
           {count > 0 && <span className="absolute right-[calc(50%-18px)] top-2 size-2 rounded-full bg-error" />}
