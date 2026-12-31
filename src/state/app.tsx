@@ -37,8 +37,27 @@ export function StoreProvider({ user, children }: { user: User; children: ReactN
     }
   }, [store])
 
+  // timezone follows the device automatically
+  useEffect(() => {
+    const sync = () => {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+      if (tz && store.getState().prefs.timezone !== tz) store.actions.savePrefs({ timezone: tz })
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [store])
+
+  // alerts are always on: ask for browser permission once, on the first tap (browsers require a gesture)
+  useEffect(() => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'default') return
+    const ask = () => void Notification.requestPermission().catch(() => undefined)
+    window.addEventListener('pointerup', ask, { once: true })
+    return () => window.removeEventListener('pointerup', ask)
+  }, [])
+
   // theme
-  // system notifications while the app is open in a background tab (permission is opt-in, see Settings)
+  // system notifications while the app is open in a background tab (permission is requested on first tap)
   useEffect(
     () =>
       store.actions.onDeliver((ns) => {

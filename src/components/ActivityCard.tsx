@@ -24,7 +24,7 @@ export function ActivityCard({ a, now }: { a: ActivityRow; now: Date }) {
   const status = activityStatus(a, now)
   const dated = a.due_at ?? (a.type === 'meeting' ? a.occurred_at : null)
   const urgent = a.priority === 'high'
-  const btn = 'tap grid size-10 shrink-0 place-items-center rounded-full text-sub hover:bg-muted hover:text-ink'
+  const btn = 'tap grid size-9 shrink-0 place-items-center rounded-full text-sub hover:bg-muted hover:text-ink'
 
   return (
     <article className={cx('anim-fade rounded-card border bg-surface p-4 shadow-card', unread ? 'border-accent/30' : 'border-line')}>
@@ -88,7 +88,7 @@ export function ActivityCard({ a, now }: { a: ActivityRow; now: Date }) {
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      <div className="mt-3 flex items-center gap-1.5 border-t border-line pt-3">
         {a.source_url && (
           <a
             href={a.source_url}
@@ -97,7 +97,7 @@ export function ActivityCard({ a, now }: { a: ActivityRow; now: Date }) {
             target="_blank"
             rel="noreferrer"
             onClick={() => actions.setActivityRead(a.id, true)}
-            className="tap inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-bg hover:opacity-85"
+            className="tap inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-bg hover:opacity-85"
           >
             <ExternalLink size={14} /> Open
           </a>
@@ -111,10 +111,10 @@ export function ActivityCard({ a, now }: { a: ActivityRow; now: Date }) {
               actions.addActivityToSchedule(a.id)
               toast('Added to your schedule')
             }}
-            className="tap inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-medium hover:bg-muted disabled:opacity-60"
+            className="tap inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-line px-3 text-[13px] max-[400px]:w-9 max-[400px]:px-0 font-medium hover:bg-muted disabled:opacity-60"
           >
             {onSchedule ? <Check size={14} /> : <CalendarPlus size={14} />}
-            {onSchedule ? 'On schedule' : 'Schedule'}
+            <span className="max-[400px]:hidden">{onSchedule ? 'On schedule' : 'Schedule'}</span>
           </button>
         )}
         <span className="flex-1" />

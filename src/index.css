@@ -198,3 +198,13 @@ textarea:focus-visible {
 .fade-edge {
   background: linear-gradient(to top, var(--bg) 55%, transparent);
 }
+
+@keyframes nav-pop {
+  0% { transform: scale(0.7); }
+  55% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.nav-pop { animation: nav-pop 380ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .nav-pop { animation: none; }
+}

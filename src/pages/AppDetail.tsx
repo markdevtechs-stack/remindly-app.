@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, Lock, Plus } from 'lucide-react'
+import { ChevronLeft, Check, Lock, Plus } from 'lucide-react'
 import { useApp, useNow, useReminderMap, useTz, useUi, useUnified } from '../state/app'
 import { Badge, Button, Card, CircleBtn, EmptyState, IconTile, PageHeader } from '../components/ui'
 import { EventRowItem } from '../components/EventRow'
@@ -42,9 +42,9 @@ export default function AppDetailPage() {
       <PageHeader
         title={info.name}
         left={
-          <Link to="/" aria-label="Back to home">
+          <Link to="/settings" aria-label="Back to settings">
             <CircleBtn tabIndex={-1}>
-              <ArrowLeft size={18} />
+              <ChevronLeft size={22} strokeWidth={1.8} />
             </CircleBtn>
           </Link>
         }

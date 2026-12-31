@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Bell, CalendarPlus, CheckCircle2, Clock, ExternalLink, MapPin, MoreHorizontal, Pencil, Pin, PinOff, StickyNote, Trash2, Video } from 'lucide-react'
+import { ChevronLeft, Bell, CalendarPlus, CheckCircle2, Clock, ExternalLink, MapPin, MoreHorizontal, Pencil, Pin, PinOff, StickyNote, Trash2, Video } from 'lucide-react'
 import { useActions, useApp, useNow, useReminderMap, useTz, useUi } from '../state/app'
 import { Badge, Button, Card, CircleBtn, Confirm, Disclosure, EmptyState, PageHeader, cx, inputCls } from '../components/ui'
 import { KIND_ICON } from '../components/EventRow'
@@ -214,7 +214,7 @@ function BackBtn() {
   const nav = useNavigate()
   return (
     <CircleBtn aria-label="Back" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/'))}>
-      <ArrowLeft size={18} />
+      <ChevronLeft size={22} strokeWidth={1.8} />
     </CircleBtn>
   )
 }

@@ -178,7 +178,7 @@ export default function InboxPage() {
         <WorkInbox />
       ) : (
         <>
-      <div role="tablist" className="flex flex-wrap gap-1.5">
+      <div role="tablist" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:px-0">
         {TABS.map((t) => (
           <button
             key={t.value}

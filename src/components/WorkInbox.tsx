@@ -45,7 +45,7 @@ export function WorkInbox() {
         </div>
       ))}
 
-      <div role="tablist" className="flex flex-wrap gap-1.5">
+      <div role="tablist" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:px-0">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cx('tap shrink-0 rounded-full border px-3.5 py-2 text-[13px] font-medium', tab === t ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-ink/70 hover:bg-muted')}>
             {TAB_TEXT[t]}

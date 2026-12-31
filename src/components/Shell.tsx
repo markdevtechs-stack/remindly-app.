@@ -8,10 +8,10 @@ import { cx } from './ui'
 import brand from '../assets/brand.png'
 
 const TABS = [
-  { to: '/', label: 'Home', icon: Home },
-  { to: '/schedule', label: 'Schedule', icon: CalendarDays },
-  { to: '/notifications', label: 'Inbox', icon: Inbox },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/', label: 'Home', icon: Home, filled: HomeFilled },
+  { to: '/schedule', label: 'Schedule', icon: CalendarDays, filled: CalendarFilled },
+  { to: '/notifications', label: 'Inbox', icon: Inbox, filled: InboxFilled },
+  { to: '/settings', label: 'Settings', icon: Settings, filled: SettingsFilled },
 ]
 
 export function Shell() {
@@ -21,6 +21,7 @@ export function Shell() {
   const pending = useApp((s) => s.pending)
   const active = useApp((s) => s.notifications.filter((n) => n.status === 'active').length)
   const loc = useLocation()
+  const tabIndex = TABS.findIndex((t) => (t.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(t.to)))
 
   const badge = (to: string) => (to === '/notifications' ? active : 0)
 
@@ -75,7 +76,12 @@ export function Shell() {
 
       {/* mobile: floating glass pill */}
       <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),12px)] z-40 flex justify-center px-5 md:hidden">
-        <div className="pointer-events-auto grid h-[64px] w-full max-w-[400px] grid-cols-4 items-center rounded-full border border-ink/20 bg-surface/50 px-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-2xl backdrop-saturate-150">
+        <div className="pointer-events-auto relative grid h-[64px] w-full max-w-[400px] grid-cols-4 items-center rounded-full border border-ink/20 bg-surface/50 px-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-2xl backdrop-saturate-150">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute bottom-[6px] left-1.5 top-[6px] w-[calc((100%-12px)/4)] rounded-full bg-ink/[0.08] transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,1.25,0.4,1)]"
+            style={{ transform: `translateX(${Math.max(tabIndex, 0) * 100}%)`, opacity: tabIndex < 0 ? 0 : 1 }}
+          />
           {TABS.map((t) => tabLink(t, badge(t.to)))}
         </div>
       </nav>
@@ -122,13 +128,48 @@ function sideLink({ to, label, icon: Icon }: (typeof TABS)[number], count: numbe
   )
 }
 
-function tabLink({ to, label, icon: Icon }: (typeof TABS)[number], count: number) {
+const svgProps = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true } as const
+function HomeFilled() {
   return (
-    <NavLink key={to} to={to} end={to === '/'} aria-label={label} className="tap grid h-[56px] place-items-center">
+    <svg {...svgProps}>
+      <path d="M11.3 2.5a1 1 0 0 1 1.4 0l8.3 7.3a1.5 1.5 0 0 1 .5 1.1V20a1.5 1.5 0 0 1-1.5 1.5H15V15a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v6.5H4.5A1.5 1.5 0 0 1 3 20v-9.1a1.5 1.5 0 0 1 .5-1.1z" />
+    </svg>
+  )
+}
+function CalendarFilled() {
+  return (
+    <svg {...svgProps}>
+      <path d="M8 2.5a1 1 0 0 1 1 1V5h6V3.5a1 1 0 1 1 2 0V5h1a3 3 0 0 1 3 3v10.5a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h1V3.5a1 1 0 0 1 1-1z" />
+      <path d="M3 10h18" stroke="var(--bg)" strokeWidth="1.5" />
+    </svg>
+  )
+}
+function InboxFilled() {
+  return (
+    <svg {...svgProps}>
+      <path d="M6.4 4h11.2a2 2 0 0 1 1.9 1.4l2.3 6.5c.1.3.2.6.2.9V18a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-5.2c0-.3.1-.6.2-.9l2.3-6.5A2 2 0 0 1 6.4 4z" />
+      <path d="M2.2 12.5H8a1 1 0 0 1 .9.6l.5 1a1 1 0 0 0 .9.6h3.4a1 1 0 0 0 .9-.6l.5-1a1 1 0 0 1 .9-.6h5.8" stroke="var(--bg)" strokeWidth="1.5" fill="none" />
+    </svg>
+  )
+}
+function SettingsFilled() {
+  return (
+    <svg {...svgProps}>
+      <path d="M12 1.8c.7 0 1.3.5 1.5 1.2l.3 1.2c.5.2 1 .4 1.4.7l1.2-.4c.7-.2 1.4 0 1.8.6l1.1 1.9c.4.6.2 1.4-.3 1.9l-.9.8c.1.5.1 1 0 1.5l.9.8c.5.5.7 1.3.3 1.9l-1.1 1.9c-.4.6-1.1.8-1.8.6l-1.2-.4c-.4.3-.9.5-1.4.7l-.3 1.2c-.2.7-.8 1.2-1.5 1.2h-2.2c-.7 0-1.3-.5-1.5-1.2l-.3-1.2c-.5-.2-1-.4-1.4-.7l-1.2.4c-.7.2-1.4 0-1.8-.6l-1.1-1.9c-.4-.6-.2-1.4.3-1.9l.9-.8a5 5 0 0 1 0-1.5l-.9-.8c-.5-.5-.7-1.3-.3-1.9l1.1-1.9c.4-.6 1.1-.8 1.8-.6l1.2.4c.4-.3.9-.5 1.4-.7l.3-1.2c.2-.7.8-1.2 1.5-1.2z" />
+      <circle cx="12" cy="12" r="3" fill="var(--bg)" />
+    </svg>
+  )
+}
+
+function tabLink({ to, label, icon: Icon, filled: Filled }: (typeof TABS)[number], count: number) {
+  return (
+    <NavLink key={to} to={to} end={to === '/'} aria-label={label} className="tap relative z-10 grid h-[56px] place-items-center">
       {({ isActive }) => (
-        <span className={cx('relative flex h-[50px] w-full flex-col items-center justify-center gap-0.5 rounded-full transition-colors', isActive ? 'bg-ink/[0.08] text-ink' : 'text-sub')}>
-          <Icon size={21} strokeWidth={1.5} />
-          <span className={cx('text-[10.5px] leading-none', isActive ? 'font-semibold' : 'font-medium')}>{label}</span>
+        <span className={cx('relative flex h-[50px] w-full flex-col items-center justify-center gap-0.5 transition-colors duration-300', isActive ? 'text-ink' : 'text-sub')}>
+          <span key={String(isActive)} className={cx('grid size-[22px] place-items-center', isActive && 'nav-pop')}>
+            {isActive ? <Filled /> : <Icon size={21} strokeWidth={1.5} />}
+          </span>
+          <span className={cx('text-[10.5px] leading-none transition-[font-weight] duration-300', isActive ? 'font-semibold' : 'font-medium')}>{label}</span>
           {count > 0 && <span className="absolute right-[calc(50%-18px)] top-2 size-2 rounded-full bg-error" />}
         </span>
       )}

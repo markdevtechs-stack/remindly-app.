@@ -4,13 +4,13 @@ import { useActions, useApp, useConflicts, useNow, useReminderMap, useTz, useUi,
 import { useAuth } from '../state/auth'
 import { Badge, Button, CircleBtn, cx } from '../components/ui'
 import { EventRowItem, KIND_ICON } from '../components/EventRow'
-import { dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
+import { addDays, dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
 import { activityStatus, workHighlights } from '../lib/work'
 import { ACTIVITY_LABEL } from '../types'
 import type { ActivityRow } from '../types'
 import { isUpcoming } from '../lib/select'
 import { buildOverview } from '../lib/overview'
-import { PROVIDERS } from '../lib/providers'
+import { PROVIDERS, logoFor } from '../lib/providers'
 import { KIND_LABEL } from '../types'
 import type { UnifiedEvent } from '../lib/dedupe'
 
@@ -121,6 +121,44 @@ export default function HomePage() {
             </Link>
           )}
         </section>
+      )}
+
+      {hydrated && !hasOverview && coming.length === 0 && (
+        <div className="anim-fade space-y-4">
+          {/* this week, from real data */}
+          <Link to="/schedule" className="tap block rounded-card border border-line bg-surface p-4 shadow-card">
+            <p className="mb-3 text-[13px] font-medium text-sub">This week</p>
+            <div className="grid grid-cols-7 gap-1.5">
+              {Array.from({ length: 7 }, (_, i) => {
+                const key = addDays(today, i)
+                const has = events.some((e) => !e.completed_at && dayKey(e.starts_at, tz) === key)
+                return (
+                  <div key={key} className={cx('flex flex-col items-center gap-1 rounded-full py-2', i === 0 && 'bg-ink text-bg')}>
+                    <span className={cx('text-[10.5px] font-medium uppercase', i === 0 ? 'opacity-70' : 'text-sub')}>{fmtDayKey(key, { weekday: 'short' }).slice(0, 3)}</span>
+                    <span className="text-[15px] font-semibold">{Number(key.slice(8, 10))}</span>
+                    <span className={cx('size-1.5 rounded-full', has ? (i === 0 ? 'bg-bg' : 'bg-accent') : 'bg-transparent')} />
+                  </div>
+                )
+              })}
+            </div>
+          </Link>
+
+          {/* bring in work */}
+          <Link to="/settings#apps" className="tap block rounded-card border border-line bg-surface p-5 shadow-card">
+            <div className="flex items-center -space-x-2">
+              {(['google_classroom', 'teams', 'google_calendar', 'outlook', 'gmail'] as const).map((id) => (
+                <span key={id} className="grid size-10 place-items-center rounded-full border-2 border-surface bg-white shadow-sm">
+                  <img src={logoFor(id)} alt="" className="size-5 object-contain" />
+                </span>
+              ))}
+            </div>
+            <p className="mt-4 text-[17px] font-semibold tracking-tight">Bring your classes and meetings here</p>
+            <p className="mt-1 text-sm leading-snug text-sub">Connect Classroom, Teams, Calendar and more, and Remindly will keep every deadline in one place.</p>
+            <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent">
+              Connect an app <ChevronRight size={16} />
+            </span>
+          </Link>
+        </div>
       )}
 
       {hydrated && coming.length > 0 && (

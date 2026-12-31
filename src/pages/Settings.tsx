@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Bell, Check, ChevronRight, Globe, Moon, Palette, Sparkles } from 'lucide-react'
+import { Check, ChevronRight, Moon, Palette, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useActions, useApp } from '../state/app'
 import { useAuth } from '../state/auth'
-import { Card, Disclosure, IconTile, PageHeader, Segmented, Switch, Button, cx } from '../components/ui'
+import { Card, Disclosure, IconTile, PageHeader, Segmented, Switch, cx } from '../components/ui'
 import { STATUS_TEXT, statusOf } from '../components/AppCard'
 import { EXTERNAL_PROVIDERS, PROVIDERS, logoFor } from '../lib/providers'
-import { listTimezones, offsetLabel } from '../lib/time'
+import { offsetLabel } from '../lib/time'
 import { KIND_LABEL, ACTIVITY_LABEL } from '../types'
 import type { ActivityType, Kind } from '../types'
 import { FREE_FEATURES, PRO_FEATURES } from '../lib/plan'
@@ -23,13 +23,8 @@ export default function SettingsPage() {
   const integrations = useApp((s) => s.integrations)
   const plan = useApp((s) => s.plan)
   const planPreview = useApp((s) => s.planPreview)
-  const [perm, setPerm] = useState<NotificationPermission | 'unsupported'>(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
   const [open, setOpen] = useState<string | null>(null)
   const loc = useLocation()
-  const zones = useMemo(() => {
-    const z = listTimezones()
-    return z.includes(prefs.timezone) ? z : [prefs.timezone, ...z]
-  }, [prefs.timezone])
 
   useEffect(() => {
     if (loc.hash === '#pro') setOpen('pro')
@@ -75,14 +70,6 @@ export default function SettingsPage() {
               <input type="time" aria-label="Quiet hours end" value={prefs.quiet_end} onChange={(e) => e.target.value && actions.savePrefs({ quiet_end: e.target.value })} className="min-h-10 flex-1 rounded-full bg-muted px-3 py-1 text-center text-sm" />
             </div>
           )}
-          <Row icon={Bell} tint="#f59e0b" label="Browser alerts" sub={perm === 'granted' ? 'On while Remindly is open' : perm === 'denied' ? 'Blocked in your browser settings' : perm === 'unsupported' ? "Not supported in this browser" : 'Get an alert when something is due'}>
-            {perm === 'default' && (
-              <Button size="sm" onClick={() => void Notification.requestPermission().then(setPerm)}>
-                Turn on
-              </Button>
-            )}
-            {perm === 'granted' && <Check size={18} className="text-success" />}
-          </Row>
         </Group>
       </section>
 
@@ -121,14 +108,6 @@ export default function SettingsPage() {
       <section>
         <Heading>Appearance</Heading>
         <Group>
-          <Row icon={Globe} tint="#0ea5e9" label="Timezone">
-            <select aria-label="Timezone" className={selectCls} value={prefs.timezone} onChange={(e) => actions.savePrefs({ timezone: e.target.value })}>
-              {zones.map((z) => (
-                <option key={z}>{z}</option>
-              ))}
-            </select>
-            <ChevronRight size={16} className="shrink-0 text-sub" />
-          </Row>
           <div className="px-4 py-3.5">
             <p className="mb-2.5 flex items-center gap-3 text-[15px]">
               <IconTile icon={Palette} tint="#ec4899" tile="" size={32} /> Theme
