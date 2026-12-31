@@ -6,13 +6,15 @@ import { CreateSheet } from './CreateSheet'
 import { Panels } from './Panels'
 import { cx } from './ui'
 import brand from '../assets/brand.png'
+import { Avatar } from './Avatar'
 
 const TABS = [
   { to: '/', label: 'Home', icon: Home, filled: HomeFilled },
   { to: '/schedule', label: 'Schedule', icon: CalendarDays, filled: CalendarFilled },
   { to: '/notifications', label: 'Inbox', icon: Inbox, filled: InboxFilled },
-  { to: '/settings', label: 'Settings', icon: Settings, filled: SettingsFilled },
+  { to: '/profile', label: 'Profile', icon: Settings, filled: SettingsFilled },
 ]
+const SIDE_TAIL = [TABS[2], { to: '/settings', label: 'Settings', icon: Settings, filled: SettingsFilled }]
 
 export function Shell() {
   const { openCreate, openSearch, openAssistant, toasts } = useUi()
@@ -21,7 +23,7 @@ export function Shell() {
   const pending = useApp((s) => s.pending)
   const active = useApp((s) => s.notifications.filter((n) => n.status === 'active').length)
   const loc = useLocation()
-  const tabIndex = TABS.findIndex((t) => (t.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(t.to)))
+  const tabIndex = TABS.findIndex((t) => (t.to === '/' ? loc.pathname === '/' : t.to === '/profile' ? /^\/(profile|settings|apps)/.test(loc.pathname) : loc.pathname.startsWith(t.to)))
 
   const badge = (to: string) => (to === '/notifications' ? active : 0)
 
@@ -45,10 +47,10 @@ export function Shell() {
           <button onClick={openAssistant} className="tap flex items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium text-sub hover:bg-muted/60 hover:text-ink">
             <Sparkles size={19} strokeWidth={1.9} /> Assistant
           </button>
-          {TABS.slice(2).map((t) => sideLink(t, badge(t.to)))}
+          {SIDE_TAIL.map((t) => sideLink(t, badge(t.to)))}
         </nav>
         <NavLink to="/profile" className="tap mt-auto flex items-center gap-3 rounded-full px-3 py-2 hover:bg-muted/60">
-          <span className="grid size-9 place-items-center rounded-full border border-line bg-surface text-sm font-semibold">{(user?.name ?? '?').slice(0, 1).toUpperCase()}</span>
+          <Avatar size={36} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium">{user?.name}</span>
             <span className="block truncate text-xs text-sub">{online ? (pending ? 'Saving…' : 'Up to date') : 'Offline'}</span>
@@ -164,11 +166,11 @@ function SettingsFilled() {
 
 function tabLink({ to, label, icon: Icon, filled: Filled }: (typeof TABS)[number], count: number) {
   return (
-    <NavLink key={to} to={to} end={to === '/'} aria-label={label} className="tap relative z-10 grid h-[56px] place-items-center">
+    <NavLink key={to} to={to} end={to === '/'} aria-label={label} className="tap relative z-10 grid h-[56px] place-items-center" {...(to === '/profile' ? { isActive: (_m: unknown, l: { pathname: string }) => /^\/(profile|settings|apps)/.test(l.pathname) } : {})}>
       {({ isActive }) => (
         <span className={cx('relative flex h-[50px] w-full flex-col items-center justify-center gap-0.5 transition-colors duration-300', isActive ? 'text-ink' : 'text-sub')}>
           <span key={String(isActive)} className={cx('grid size-[22px] place-items-center', isActive && 'nav-pop')}>
-            {isActive ? <Filled /> : <Icon size={21} strokeWidth={1.5} />}
+            {to === '/profile' ? <Avatar size={24} ring={isActive} /> : isActive ? <Filled /> : <Icon size={21} strokeWidth={1.5} />}
           </span>
           <span className={cx('text-[10.5px] leading-none transition-[font-weight] duration-300', isActive ? 'font-semibold' : 'font-medium')}>{label}</span>
           {count > 0 && <span className="absolute right-[calc(50%-18px)] top-2 size-2 rounded-full bg-error" />}

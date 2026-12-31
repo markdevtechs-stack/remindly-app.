@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Bell, Check, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Search, Sparkles, Video } from 'lucide-react'
+import { AlertTriangle, Bell, Check, ClipboardCheck, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Search, Sparkles, Video } from 'lucide-react'
 import { useActions, useApp, useConflicts, useNow, useReminderMap, useTz, useUi, useUnified } from '../state/app'
-import { useAuth } from '../state/auth'
 import { Badge, CircleBtn, cx } from '../components/ui'
 import { EventRowItem, KIND_ICON } from '../components/EventRow'
 import { addDays, agoShort, dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
@@ -17,7 +16,6 @@ import type { UnifiedEvent } from '../lib/dedupe'
 export default function HomePage() {
   const now = useNow()
   const tz = useTz()
-  const { user } = useAuth()
   const { openSearch, openAssistant, openActions } = useUi()
   const actions = useActions()
   const hydrated = useApp((s) => s.hydrated)
@@ -33,7 +31,6 @@ export default function HomePage() {
   const upcoming = events.filter((e) => isUpcoming(e, now))
   const today = dayKey(now, tz)
   const overview = buildOverview(events, now, tz)
-  const initial = (user?.name ?? '?').slice(0, 1).toUpperCase()
   const shown = new Set([overview.next?.id, ...overview.attention.slice(0, 4).map((x) => x.ev.id)])
   const coming = upcoming.filter((e) => !shown.has(e.id))
   const integrations = useApp((s) => s.integrations)
@@ -146,10 +143,7 @@ export default function HomePage() {
   return (
     <div className="lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-10">
     <div className="space-y-7">
-      <div className="flex items-center justify-between md:hidden">
-        <Link to="/profile" aria-label="Profile" className="tap grid size-11 place-items-center rounded-full border border-line bg-surface text-sm font-semibold shadow-card">
-          {initial}
-        </Link>
+      <div className="flex items-center justify-end md:hidden">
         <div className="flex items-center gap-2">
           {tools}
           <Link to="/reminders" aria-label="My reminders" className="tap relative grid size-11 place-items-center rounded-full border border-line bg-surface text-ink shadow-card">
@@ -177,6 +171,8 @@ export default function HomePage() {
           {tools}
         </div>
       </header>
+
+      <div className="lg:hidden">{weekCard}</div>
 
       {error && (
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-error/10 px-3.5 py-2.5 text-[13px]">
@@ -216,8 +212,26 @@ export default function HomePage() {
 
       {hydrated && !hasOverview && coming.length === 0 && (
         <div className="anim-fade space-y-4">
-          <div className="lg:hidden">{weekCard}</div>
-          <div className="lg:hidden">{appsCard}</div>
+          {/* desktop: placeholder (week + apps live in the right column) */}
+          <div className="hidden flex-col items-center rounded-card border border-dashed border-line px-6 py-20 text-center lg:flex">
+            <span className="grid size-14 place-items-center rounded-full bg-muted text-sub">
+              <ClipboardCheck size={26} strokeWidth={1.5} />
+            </span>
+            <p className="mt-4 text-[16px] font-medium">Your tasks will show up here</p>
+            <p className="mt-1 max-w-xs text-sm leading-snug text-sub">Reminders you add and work from your connected apps will appear in this space.</p>
+          </div>
+
+          {/* mobile: one merged card */}
+          <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card lg:hidden [&>.m>*]:!rounded-none [&>.m>*]:!border-0 [&>.m>*]:!shadow-none">
+            <div className="m">{appsCard}</div>
+            <div className="flex flex-col items-center px-6 py-7 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-muted text-sub">
+                <ClipboardCheck size={22} strokeWidth={1.5} />
+              </span>
+              <p className="mt-3 text-[16px] font-medium">Your tasks will show up here</p>
+              <p className="mt-1 max-w-xs text-sm leading-snug text-sub">Reminders you add and work from your connected apps will appear in this space.</p>
+            </div>
+          </div>
         </div>
       )}
 

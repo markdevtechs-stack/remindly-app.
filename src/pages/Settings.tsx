@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Check, ChevronRight, Moon, Palette, Sparkles } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Moon, Palette, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useActions, useApp } from '../state/app'
 import { useAuth } from '../state/auth'
-import { Card, Disclosure, IconTile, PageHeader, Segmented, Switch, cx } from '../components/ui'
+import { Card, CircleBtn, Disclosure, IconTile, PageHeader, Segmented, Switch, cx } from '../components/ui'
 import { STATUS_TEXT, statusOf } from '../components/AppCard'
 import { EXTERNAL_PROVIDERS, PROVIDERS, logoFor } from '../lib/providers'
 import { offsetLabel } from '../lib/time'
@@ -38,7 +38,16 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6 lg:max-w-3xl">
-      <PageHeader title="Settings" />
+      <PageHeader
+        title="Settings"
+        left={
+          <Link to="/profile" aria-label="Back to profile" className="md:hidden">
+            <CircleBtn tabIndex={-1}>
+              <ChevronLeft size={22} strokeWidth={1.8} />
+            </CircleBtn>
+          </Link>
+        }
+      />
 
       <section id="apps" className="scroll-mt-6">
         <Heading>Connected applications</Heading>
