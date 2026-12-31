@@ -1,33 +1,27 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Check, ChevronLeft, ChevronRight, Moon, Palette, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Moon, Palette } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useActions, useApp } from '../state/app'
-import { useAuth } from '../state/auth'
 import { Card, CircleBtn, Disclosure, IconTile, PageHeader, Segmented, Switch, cx } from '../components/ui'
 import { STATUS_TEXT, statusOf } from '../components/AppCard'
 import { EXTERNAL_PROVIDERS, PROVIDERS, logoFor } from '../lib/providers'
 import { offsetLabel } from '../lib/time'
 import { KIND_LABEL, ACTIVITY_LABEL } from '../types'
 import type { ActivityType, Kind } from '../types'
-import { FREE_FEATURES, PRO_FEATURES } from '../lib/plan'
 
 const PRESETS: number[][] = [[], [0], [5], [10], [15], [30], [60], [120], [1440], [1440, 60], [60, 15]]
 const presetLabel = (p: number[]) => (p.length === 0 ? 'No reminder' : p.map((o) => offsetLabel(o).replace(' before', '')).join(' + ') + (p.length === 1 && p[0] === 0 ? '' : ' before'))
 
 export default function SettingsPage() {
-  const { mode } = useAuth()
   const actions = useActions()
   const prefs = useApp((s) => s.prefs)
   const integrations = useApp((s) => s.integrations)
-  const plan = useApp((s) => s.plan)
-  const planPreview = useApp((s) => s.planPreview)
   const [open, setOpen] = useState<string | null>(null)
   const loc = useLocation()
 
   useEffect(() => {
-    if (loc.hash === '#pro') setOpen('pro')
     if (loc.hash === '#apps') document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' })
   }, [loc.hash])
 
@@ -134,47 +128,9 @@ export default function SettingsPage() {
         </Group>
       </section>
 
-      <section id="pro" className="scroll-mt-6">
-        <Disclosure icon={Sparkles} title="Remindly Pro" summary={plan === 'pro' ? 'You have Pro' : 'You are on the Free plan'} open={open === 'pro'} onToggle={() => toggle('pro')}>
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <PlanList title="Free" items={FREE_FEATURES} />
-              <PlanList title="Pro adds" items={PRO_FEATURES} />
-            </div>
-            {mode === 'device' ? (
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3">
-                <div>
-                  <p className="text-sm font-medium">Try Pro on this device</p>
-                  <p className="text-xs text-sub">A local preview, not a purchase.</p>
-                </div>
-                <Switch checked={planPreview} onChange={(v) => actions.setPlanPreview(v)} label="Try Pro on this device" />
-              </div>
-            ) : (
-              <p className="rounded-2xl bg-muted px-4 py-3 text-xs text-sub">Billing is not connected in this build, so there is no checkout yet.</p>
-            )}
-          </div>
-        </Disclosure>
-      </section>
-
       <p className="px-2 text-center text-xs text-sub">
         Account, sync and data are in <Link to="/profile" className="font-medium text-accent">Profile</Link>.
       </p>
-    </div>
-  )
-}
-
-function PlanList({ title, items }: { title: string; items: string[] }) {
-  return (
-    <div>
-      <p className="mb-1.5 text-xs font-medium text-sub">{title}</p>
-      <ul className="space-y-1.5 text-[13px]">
-        {items.map((i) => (
-          <li key={i} className="flex items-start gap-2">
-            <Check size={14} className="mt-0.5 shrink-0 text-success" />
-            {i}
-          </li>
-        ))}
-      </ul>
     </div>
   )
 }

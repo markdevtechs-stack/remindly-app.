@@ -79,7 +79,7 @@ export function Shell() {
 
       {/* mobile: floating glass pill */}
       <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),12px)] z-40 flex justify-center px-5 md:hidden">
-        <div className="pointer-events-auto relative grid h-[64px] w-full max-w-[400px] grid-cols-4 items-center rounded-full border border-ink/20 bg-surface/50 px-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-2xl backdrop-saturate-150">
+        <div className="pointer-events-auto relative grid h-[64px] w-full max-w-[400px] grid-cols-4 items-center rounded-full border-[0.5px] border-ink/30 bg-surface/50 px-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-2xl backdrop-saturate-150">
           <span
             aria-hidden
             className="pointer-events-none absolute bottom-[6px] left-1.5 top-[6px] w-[calc((100%-12px)/4)] rounded-full bg-ink/[0.08] transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,1.25,0.4,1)]"
@@ -88,17 +88,6 @@ export function Shell() {
           {TABS.map((t) => tabLink(t, badge(t.to)))}
         </div>
       </nav>
-
-      {/* mobile: add-reminder button, bottom right above the nav */}
-      {loc.pathname === '/' && (
-      <button
-        onClick={() => openCreate()}
-        aria-label="Add reminder"
-        className="tap fixed right-5 bottom-[calc(max(env(safe-area-inset-bottom),12px)+76px)] z-40 flex h-12 items-center gap-1.5 rounded-full bg-ink pl-3.5 pr-4 text-sm font-medium text-bg shadow-[0_8px_22px_rgba(0,0,0,0.25)] active:scale-95 md:hidden"
-      >
-        <Plus size={18} strokeWidth={2} /> Reminder
-      </button>
-      )}
 
       <CreateSheet />
       <Panels />
@@ -170,7 +159,7 @@ function tabLink({ to, label, icon: Icon, filled: Filled }: (typeof TABS)[number
       {({ isActive }) => (
         <span className={cx('relative flex h-[50px] w-full flex-col items-center justify-center gap-0.5 transition-colors duration-300', isActive ? 'text-ink' : 'text-sub')}>
           <span key={String(isActive)} className={cx('grid size-[22px] place-items-center', isActive && 'nav-pop')}>
-            {to === '/profile' ? <Avatar size={24} ring={isActive} /> : isActive ? <Filled /> : <Icon size={21} strokeWidth={1.5} />}
+            {to === '/profile' ? <Avatar size={24} /> : isActive ? <Filled /> : <Icon size={21} strokeWidth={1.5} />}
           </span>
           <span className={cx('text-[10.5px] leading-none transition-[font-weight] duration-300', isActive ? 'font-semibold' : 'font-medium')}>{label}</span>
           {count > 0 && <span className="absolute right-[calc(50%-18px)] top-2 size-2 rounded-full bg-error" />}

@@ -61,7 +61,7 @@ export default function ProfilePage() {
         )}
         <h2 className="mt-4 text-[22px] font-semibold tracking-tight">{name}</h2>
         <p className="mt-0.5 text-sm text-sub">{user?.email ?? 'Saved on this device'}</p>
-        <Link to="/settings#pro" className="tap mt-3 inline-flex items-center gap-1 rounded-full bg-muted px-3.5 py-1.5 text-[13px] font-medium">
+        <Link to="/plan" className="tap mt-3 inline-flex items-center gap-1 rounded-full bg-muted px-3.5 py-1.5 text-[13px] font-medium">
           {plan === 'pro' ? 'Remindly Pro' : 'Free plan'} <ChevronRight size={14} className="text-sub" />
         </Link>
       </div>

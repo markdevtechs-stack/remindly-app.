@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Bell, Check, ClipboardCheck, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Search, Sparkles, Video } from 'lucide-react'
+import { AlertTriangle, Bell, Check, ClipboardCheck, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Plus, Search, Sparkles, Video } from 'lucide-react'
 import { useActions, useApp, useConflicts, useNow, useReminderMap, useTz, useUi, useUnified } from '../state/app'
 import { Badge, CircleBtn, cx } from '../components/ui'
 import { EventRowItem, KIND_ICON } from '../components/EventRow'
@@ -16,7 +16,7 @@ import type { UnifiedEvent } from '../lib/dedupe'
 export default function HomePage() {
   const now = useNow()
   const tz = useTz()
-  const { openSearch, openAssistant, openActions } = useUi()
+  const { openCreate, openSearch, openAssistant, openActions } = useUi()
   const actions = useActions()
   const hydrated = useApp((s) => s.hydrated)
   const unread = useApp((s) => s.notifications.filter((n) => n.status === 'active').length)
@@ -143,7 +143,10 @@ export default function HomePage() {
   return (
     <div className="lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-10">
     <div className="space-y-7">
-      <div className="flex items-center justify-end md:hidden">
+      <div className="flex items-center justify-between md:hidden">
+        <CircleBtn aria-label="Add reminder" onClick={() => openCreate()}>
+          <Plus size={20} strokeWidth={2} />
+        </CircleBtn>
         <div className="flex items-center gap-2">
           {tools}
           <Link to="/reminders" aria-label="My reminders" className="tap relative grid size-11 place-items-center rounded-full border border-line bg-surface text-ink shadow-card">
