@@ -1,0 +1,22 @@
+import type { Plan } from '../types'
+
+/** What each plan includes. Reminder delivery is never reduced on Free. */
+export const FREE_INTEGRATION_LIMIT = 2
+
+export const PRO_FEATURES = [
+  'Unlimited connected applications',
+  'Schedule conflict detection with free-time suggestions',
+  'Daily briefing and conflict answers in the assistant',
+  'Search filters by type',
+  'Deadline suggestions from email and school apps (arrive with those connections)',
+]
+
+export const FREE_FEATURES = [
+  'Reminders, recurring reminders, snooze and reschedule',
+  'Schedule: day, week and month',
+  'Daily overview and notifications',
+  `Up to ${FREE_INTEGRATION_LIMIT} connected applications`,
+  'Manual tasks and basic search',
+]
+
+export const isPro = (plan: Plan) => plan === 'pro'

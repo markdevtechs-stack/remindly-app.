@@ -1,0 +1,218 @@
+import { Link } from 'react-router-dom'
+import { AlertTriangle, Bell, Check, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Plus, Search, Sparkles, Video } from 'lucide-react'
+import { useActions, useApp, useConflicts, useNow, useTz, useUi, useUnified } from '../state/app'
+import { useAuth } from '../state/auth'
+import { AppStack } from '../components/AppStack'
+import { Badge, Button, CircleBtn, Skeleton, cx } from '../components/ui'
+import { KIND_ICON } from '../components/EventRow'
+import { dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
+import { activityStatus, workHighlights } from '../lib/work'
+import { ACTIVITY_LABEL } from '../types'
+import type { ActivityRow } from '../types'
+import { isUpcoming } from '../lib/select'
+import { buildOverview } from '../lib/overview'
+import { PROVIDERS } from '../lib/providers'
+import { KIND_LABEL } from '../types'
+import type { UnifiedEvent } from '../lib/dedupe'
+
+export default function HomePage() {
+  const now = useNow()
+  const tz = useTz()
+  const { user } = useAuth()
+  const { openCreate, openSearch, openAssistant, openActions } = useUi()
+  const actions = useActions()
+  const hydrated = useApp((s) => s.hydrated)
+  const integrations = useApp((s) => s.integrations)
+  const unread = useApp((s) => s.notifications.filter((n) => n.status === 'active').length)
+  const syncing = useApp((s) => s.syncing)
+  const lastSynced = useApp((s) => s.lastSynced)
+  const error = useApp((s) => s.error)
+  const events = useUnified()
+  const conflicts = useConflicts(now)
+  const activities = useApp((s) => s.activities)
+  const work = workHighlights(activities, now, tz)
+  const dueSoon = work.tasks.length
+
+  const upcoming = events.filter((e) => isUpcoming(e, now))
+  const today = dayKey(now, tz)
+  const overview = buildOverview(events, now, tz)
+  const initial = (user?.name ?? '?').slice(0, 1).toUpperCase()
+  const hasWork = work.announcements.length + work.tasks.length + work.files.length > 0
+  const hasOverview = hasWork || !!overview.next || overview.attention.length > 0 || conflicts.length > 0
+
+  const tools = (
+    <>
+      <CircleBtn aria-label="Search" onClick={openSearch}>
+        <Search size={18} />
+      </CircleBtn>
+      <CircleBtn aria-label="Assistant" onClick={openAssistant}>
+        <Sparkles size={18} />
+      </CircleBtn>
+    </>
+  )
+
+  return (
+    <div className="space-y-7 lg:max-w-2xl">
+      <div className="-mt-1 flex items-center justify-between md:hidden">
+        <Link to="/settings" aria-label="Profile and settings" className="tap grid size-11 place-items-center rounded-full border border-line bg-surface text-sm font-semibold shadow-card">
+          {initial}
+        </Link>
+        <div className="flex items-center gap-2">
+          {tools}
+          <Link to="/notifications" aria-label="Inbox" className="tap relative grid size-11 place-items-center rounded-full border border-line bg-surface text-ink shadow-card">
+            <Bell size={18} />
+            {unread > 0 && <span className="absolute right-3 top-3 size-2 rounded-full bg-error ring-2 ring-surface" />}
+          </Link>
+        </div>
+      </div>
+
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-wider text-sub">{fmtDayKey(today, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <h1 className="mt-1 text-[30px] font-semibold leading-tight tracking-tight">{greeting(now, tz)}</h1>
+          <p className="mt-0.5 text-[15px] text-sub">
+            {!hydrated
+              ? 'Loading your schedule…'
+              : work.newCount > 0 || dueSoon > 0
+                ? [work.newCount > 0 && `${work.newCount} new from your apps`, dueSoon > 0 && `${dueSoon} to do`, overview.todayCount > 0 && `${overview.todayCount} today`].filter(Boolean).join(' · ')
+                : overview.todayCount === 0
+                  ? 'Nothing left on your schedule today.'
+                  : `You have ${overview.todayCount} thing${overview.todayCount === 1 ? '' : 's'} coming up today.`}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 max-md:hidden">
+          <Button variant="primary" icon={Plus} onClick={() => openCreate()}>
+            Create
+          </Button>
+          {tools}
+        </div>
+      </header>
+
+      {error && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-error/10 px-3.5 py-2.5 text-[13px]">
+          <span>Couldn't sync: {error}. Showing saved information.</span>
+          <button className="font-medium text-accent" onClick={() => void actions.refresh()}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {hydrated && hasOverview && (
+        <section aria-label="Your day" className="anim-fade overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          {work.announcements.map((a) => (
+            <ActivityRowCompact key={a.id} a={a} now={now} tz={tz} />
+          ))}
+          {work.tasks.map((a) => (
+            <ActivityRowCompact key={a.id} a={a} now={now} tz={tz} />
+          ))}
+          {overview.next && <NextUp ev={overview.next} now={now} tz={tz} onMore={openActions} />}
+          {work.files.map((a) => (
+            <ActivityRowCompact key={a.id} a={a} now={now} tz={tz} />
+          ))}
+          {overview.attention.slice(0, hasWork ? 2 : 4).map(({ ev, reason }) => (
+            <AttentionRow key={ev.id} ev={ev} reason={reason} tz={tz} onDone={(id) => actions.setComplete(id, true)} onMore={openActions} />
+          ))}
+          {conflicts.length > 0 && (
+            <Link to="/schedule" className="tap flex items-center gap-3 border-t border-line px-4 py-3 text-sm hover:bg-muted/60">
+              <AlertTriangle size={16} className="shrink-0 text-warning" />
+              <span className="flex-1">
+                {conflicts.length} schedule conflict{conflicts.length === 1 ? '' : 's'}
+              </span>
+              <ChevronRight size={16} className="text-sub" />
+            </Link>
+          )}
+        </section>
+      )}
+
+      <section>
+        {!hydrated ? (
+          <Skeleton className="h-[130px] !rounded-card" />
+        ) : (
+          <AppStack events={upcoming} integrations={integrations} personalSync={syncing ? 'Syncing…' : lastSynced ? 'Synced' : 'On this device'} now={now} tz={tz} onCreate={() => openCreate()} />
+        )}
+      </section>
+    </div>
+  )
+}
+
+function ActivityRowCompact({ a, now, tz }: { a: ActivityRow; now: Date; tz: string }) {
+  const actions = useActions()
+  const prov = PROVIDERS[a.provider]
+  const status = activityStatus(a, now)
+  const Icon = a.type === 'file' ? FileText : a.type === 'announcement' || a.type === 'mention' ? Megaphone : prov.icon
+  const badge = status === 'overdue' ? { t: 'Overdue', tone: 'error' as const } : a.change === 'rescheduled' ? { t: 'Date changed', tone: 'warning' as const } : a.priority === 'high' ? { t: 'Urgent', tone: 'error' as const } : !a.read_at ? { t: 'New', tone: 'accent' as const } : null
+  return (
+    <div className={cx('flex items-center gap-3 px-4 py-3', 'border-t border-line first:border-t-0')}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full" style={{ background: prov.tile, color: prov.tint }}>
+        <Icon size={18} />
+      </span>
+      <Link to="/notifications" className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-[15px] font-medium leading-snug">{a.title}</p>
+        <p className="truncate text-xs text-sub">
+          {ACTIVITY_LABEL[a.type]} · {prov.name}
+          {a.context ? ` · ${a.context}` : ''}
+          {a.due_at ? ` · due ${fmtDateShort(a.due_at, tz)}, ${fmtTime(a.due_at, tz)}` : ''}
+        </p>
+      </Link>
+      {badge && <Badge tone={badge.tone}>{badge.t}</Badge>}
+      {a.source_url && (
+        <a href={a.source_url} target="_blank" rel="noreferrer" aria-label={`Open ${a.title} in ${prov.name}`} onClick={() => actions.setActivityRead(a.id, true)} className="tap grid size-10 shrink-0 place-items-center rounded-full text-sub hover:bg-muted">
+          <ExternalLink size={16} />
+        </a>
+      )}
+    </div>
+  )
+}
+
+function NextUp({ ev, now, tz, onMore }: { ev: UnifiedEvent; now: Date; tz: string; onMore: (id: string) => void }) {
+  const Icon = KIND_ICON[ev.kind]
+  const prov = PROVIDERS[ev.provider]
+  const join = ev.meeting_link
+  return (
+    <div className="flex items-center gap-3 px-4 py-3.5">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full" style={{ background: prov.tile, color: prov.tint }}>
+        <Icon size={18} />
+      </span>
+      <Link to={`/event/${ev.id}`} className="min-w-0 flex-1">
+        <p className="text-[11px] font-medium uppercase tracking-wider text-sub">Next up · {relativeFromNow(ev.starts_at, now)}</p>
+        <p className="line-clamp-2 text-[15px] font-medium leading-snug">{ev.title}</p>
+        <p className="truncate text-[13px] text-sub">
+          {fmtTime(ev.starts_at, tz)} · {KIND_LABEL[ev.kind]} · {prov.name}
+        </p>
+      </Link>
+      {join && (
+        <a href={join} target="_blank" rel="noreferrer" aria-label="Join meeting" className="tap grid size-10 shrink-0 place-items-center rounded-full bg-ink text-bg">
+          <Video size={16} />
+        </a>
+      )}
+      <button aria-label="Actions" onClick={() => onMore(ev.id)} className="tap grid size-10 shrink-0 place-items-center rounded-full text-sub hover:bg-muted">
+        <MoreHorizontal size={18} />
+      </button>
+    </div>
+  )
+}
+
+function AttentionRow({ ev, reason, tz, onDone, onMore }: { ev: UnifiedEvent; reason: string; tz: string; onDone: (id: string) => void; onMore: (id: string) => void }) {
+  const tone = reason === 'Overdue' ? 'error' : reason === 'Due soon' ? 'warning' : 'neutral'
+  return (
+    <div className="flex items-center gap-3 border-t border-line px-4 py-2.5">
+      {ev.provider === 'personal' ? (
+        <button aria-label={`Complete ${ev.title}`} onClick={() => onDone(ev.id)} className="tap grid size-10 shrink-0 place-items-center rounded-full border border-line text-sub hover:border-success hover:text-success">
+          <Check size={15} />
+        </button>
+      ) : (
+        <span className="grid size-10 shrink-0 place-items-center text-sub">{ev.pinned ? <Pin size={15} /> : null}</span>
+      )}
+      <Link to={`/event/${ev.id}`} className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-sm font-medium leading-snug">{ev.title}</p>
+        <p className="truncate text-xs text-sub">
+          {fmtDayKey(dayKey(ev.starts_at, tz), { month: 'short', day: 'numeric' })}, {fmtTime(ev.starts_at, tz)}
+        </p>
+      </Link>
+      <Badge tone={tone}>{reason}</Badge>
+      <button aria-label="Actions" onClick={() => onMore(ev.id)} className="tap -mr-2 grid size-10 shrink-0 place-items-center rounded-full text-sub hover:bg-muted">
+        <MoreHorizontal size={17} />
+      </button>
+    </div>
+  )
+}
