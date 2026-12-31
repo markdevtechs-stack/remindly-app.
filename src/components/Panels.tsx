@@ -7,6 +7,7 @@ import { ProNote } from './ProNote'
 import { KIND_ICON } from './EventRow'
 import { addDays, dayKey, fmtDateShort, fmtTime, timeOfDay, zonedToUtc } from '../lib/time'
 import { searchAll } from '../lib/search'
+import { ASSISTANT_ENABLED } from '../lib/features'
 import { ask } from '../lib/assistant'
 import type { Answer } from '../lib/assistant'
 import { KIND_LABEL } from '../types'
@@ -19,7 +20,7 @@ export function Panels() {
     <>
       <ActionsSheet />
       <SearchSheet />
-      <AssistantSheet />
+      {ASSISTANT_ENABLED && <AssistantSheet />}
     </>
   )
 }

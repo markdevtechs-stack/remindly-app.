@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { ChevronDown, X } from 'lucide-react'
@@ -154,11 +154,26 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       document.body.style.overflow = prev
     }
   }, [open, onClose])
+  // On phones the on-screen keyboard covers the bottom of the page without resizing it.
+  // Fit the sheet to the visible area so the keyboard never sits on top of the content.
+  const [vv, setVv] = useState<{ top: number; height: number } | null>(null)
+  useEffect(() => {
+    const v = window.visualViewport
+    if (!open || !v) return
+    const sync = () => setVv({ top: v.offsetTop, height: v.height })
+    sync()
+    v.addEventListener('resize', sync)
+    v.addEventListener('scroll', sync)
+    return () => {
+      v.removeEventListener('resize', sync)
+      v.removeEventListener('scroll', sync)
+    }
+  }, [open])
   if (!open) return null
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-x-0 z-50 flex items-end justify-center sm:items-center" style={vv ? { top: vv.top, height: vv.height } : { top: 0, bottom: 0 }} role="dialog" aria-modal="true" aria-label={title}>
       <div className="anim-fade absolute inset-0 backdrop-blur-[2px]" style={{ background: 'var(--overlay)' }} onClick={onClose} />
-      <div className="anim-sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-[32px] bg-surface shadow-2xl sm:max-w-lg sm:rounded-[32px]">
+      <div className="anim-sheet relative flex max-h-[92%] w-full flex-col rounded-t-[32px] bg-surface shadow-2xl sm:max-w-lg sm:rounded-[32px]">
         <div className="relative flex items-center px-4 pb-3 pt-4">
           <button aria-label="Close" onClick={onClose} className="tap grid size-10 place-items-center rounded-full border border-line bg-surface text-ink hover:bg-muted">
             <X size={18} />

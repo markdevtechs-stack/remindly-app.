@@ -40,7 +40,7 @@ npm run build      # typecheck + production build
 - **Inbox** (was Notifications): Important / Upcoming / Needs attention / Completed / Archived, with Archive and Restore.
 - **Universal search** (Home, sidebar): events of every type, past included, and alerts. Every word must match; type filters are Pro.
 - **Conflict detection** (Pro): overlapping meetings and appointments, with free same-day slots. Only items created in Remindly can be moved, and only after you confirm.
-- **Assistant** (optional): answers from your saved schedule with plain rules, on the device. No AI model, nothing sent anywhere, nothing invented. Reminder changes are proposed and applied only after you confirm. Daily briefing and conflict answers are Pro.
+- **Assistant** (built, switched off for now; flip `ASSISTANT_ENABLED` in `src/lib/features.ts`): answers from your saved schedule with plain rules, on the device. No AI model, nothing sent anywhere, nothing invented. Reminder changes are proposed and applied only after you confirm. Daily briefing and conflict answers are Pro.
 - **Remindly Pro**: one paid tier. Free keeps reminder reliability, schedule, overview, notifications and manual tasks. There is **no billing yet**: in "this device" mode a clearly labelled preview switch turns Pro on locally; with Supabase the plan comes from the `subscriptions` table, which clients can read but never write (migration `0002_phase2.sql`). A payment webhook will write it.
 - **Browser alerts**: system notifications while the app is open in a background tab (opt-in in Settings).
 

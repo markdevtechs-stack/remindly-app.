@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Bell, Check, ClipboardCheck, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Plus, Search, Sparkles, Video } from 'lucide-react'
 import { useActions, useApp, useConflicts, useNow, useReminderMap, useTz, useUi, useUnified } from '../state/app'
+import { ASSISTANT_ENABLED } from '../lib/features'
 import { Badge, CircleBtn, cx } from '../components/ui'
 import { EventRowItem, KIND_ICON } from '../components/EventRow'
 import { addDays, agoShort, dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
@@ -46,9 +47,11 @@ export default function HomePage() {
       <CircleBtn aria-label="Search" onClick={openSearch}>
         <Search size={18} />
       </CircleBtn>
-      <CircleBtn aria-label="Assistant" onClick={openAssistant}>
-        <Sparkles size={18} />
-      </CircleBtn>
+      {ASSISTANT_ENABLED && (
+        <CircleBtn aria-label="Assistant" onClick={openAssistant}>
+          <Sparkles size={18} />
+        </CircleBtn>
+      )}
     </>
   )
 

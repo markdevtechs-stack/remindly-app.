@@ -6,6 +6,7 @@ import { CreateSheet } from './CreateSheet'
 import { Panels } from './Panels'
 import { cx } from './ui'
 import brand from '../assets/brand.png'
+import { ASSISTANT_ENABLED } from '../lib/features'
 import { Avatar } from './Avatar'
 
 const TABS = [
@@ -44,9 +45,11 @@ export function Shell() {
           <button onClick={openSearch} className="tap flex items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium text-sub hover:bg-muted/60 hover:text-ink">
             <Search size={19} strokeWidth={1.9} /> Search
           </button>
+          {ASSISTANT_ENABLED && (
           <button onClick={openAssistant} className="tap flex items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium text-sub hover:bg-muted/60 hover:text-ink">
             <Sparkles size={19} strokeWidth={1.9} /> Assistant
           </button>
+          )}
           {SIDE_TAIL.map((t) => sideLink(t, badge(t.to)))}
         </nav>
         <NavLink to="/profile" className="tap mt-auto flex items-center gap-3 rounded-full px-3 py-2 hover:bg-muted/60">
