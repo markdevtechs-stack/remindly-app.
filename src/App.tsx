@@ -10,6 +10,8 @@ import LoginPage from './pages/Login'
 const SchedulePage = lazy(() => import('./pages/Schedule'))
 const NotificationsPage = lazy(() => import('./pages/Notifications'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
+const RemindersPage = lazy(() => import('./pages/Reminders'))
+const ProfilePage = lazy(() => import('./pages/Profile'))
 const AppDetailPage = lazy(() => import('./pages/AppDetail'))
 const EventDetailPage = lazy(() => import('./pages/EventDetail'))
 
@@ -33,6 +35,8 @@ function Gate() {
               <Route index element={<HomePage />} />
               <Route path="schedule" element={<SchedulePage />} />
               <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="reminders" element={<RemindersPage />} />
+              <Route path="profile" element={<ProfilePage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="apps/:provider" element={<AppDetailPage />} />
               <Route path="event/:id" element={<EventDetailPage />} />

@@ -45,7 +45,7 @@ export function Shell() {
           </button>
           {TABS.slice(2).map((t) => sideLink(t, badge(t.to)))}
         </nav>
-        <NavLink to="/settings" className="tap mt-auto flex items-center gap-3 rounded-full px-3 py-2 hover:bg-muted/60">
+        <NavLink to="/profile" className="tap mt-auto flex items-center gap-3 rounded-full px-3 py-2 hover:bg-muted/60">
           <span className="grid size-9 place-items-center rounded-full border border-line bg-surface text-sm font-semibold">{(user?.name ?? '?').slice(0, 1).toUpperCase()}</span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium">{user?.name}</span>
@@ -75,7 +75,7 @@ export function Shell() {
 
       {/* mobile: floating glass pill */}
       <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),12px)] z-40 flex justify-center px-5 md:hidden">
-        <div className="pointer-events-auto grid h-[64px] w-full max-w-[400px] grid-cols-5 items-center rounded-full border border-white/70 bg-white/55 px-2 shadow-[0_12px_36px_rgba(30,40,80,0.16),inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-white/10">
+        <div className="pointer-events-auto grid h-[64px] w-full max-w-[400px] grid-cols-5 items-center rounded-full bg-white/60 px-2 shadow-[0_10px_32px_rgba(30,40,80,0.16)] backdrop-blur-2xl backdrop-saturate-150 dark:bg-white/10">
           {TABS.slice(0, 2).map((t) => tabLink(t, badge(t.to)))}
           <button onClick={() => openCreate()} aria-label="New reminder" className="tap mx-auto grid size-12 place-items-center rounded-full bg-ink text-bg shadow-[0_6px_16px_rgba(0,0,0,0.25)] active:scale-95">
             <Plus size={22} strokeWidth={2.4} />

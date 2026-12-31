@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Bell, Check, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Plus, Search, Sparkles, Video } from 'lucide-react'
-import { useActions, useApp, useConflicts, useNow, useTz, useUi, useUnified } from '../state/app'
+import { useActions, useApp, useConflicts, useNow, useReminderMap, useTz, useUi, useUnified } from '../state/app'
 import { useAuth } from '../state/auth'
-import { AppStack } from '../components/AppStack'
 import { Badge, Button, CircleBtn, Skeleton, cx } from '../components/ui'
-import { KIND_ICON } from '../components/EventRow'
+import { EventRowItem, KIND_ICON } from '../components/EventRow'
 import { dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
 import { activityStatus, workHighlights } from '../lib/work'
 import { ACTIVITY_LABEL } from '../types'
@@ -22,12 +21,10 @@ export default function HomePage() {
   const { openCreate, openSearch, openAssistant, openActions } = useUi()
   const actions = useActions()
   const hydrated = useApp((s) => s.hydrated)
-  const integrations = useApp((s) => s.integrations)
   const unread = useApp((s) => s.notifications.filter((n) => n.status === 'active').length)
-  const syncing = useApp((s) => s.syncing)
-  const lastSynced = useApp((s) => s.lastSynced)
   const error = useApp((s) => s.error)
   const events = useUnified()
+  const remMap = useReminderMap()
   const conflicts = useConflicts(now)
   const activities = useApp((s) => s.activities)
   const work = workHighlights(activities, now, tz)
@@ -37,6 +34,8 @@ export default function HomePage() {
   const today = dayKey(now, tz)
   const overview = buildOverview(events, now, tz)
   const initial = (user?.name ?? '?').slice(0, 1).toUpperCase()
+  const shown = new Set([overview.next?.id, ...overview.attention.slice(0, 4).map((x) => x.ev.id)])
+  const coming = upcoming.filter((e) => !shown.has(e.id))
   const hasWork = work.announcements.length + work.tasks.length + work.files.length > 0
   const hasOverview = hasWork || !!overview.next || overview.attention.length > 0 || conflicts.length > 0
 
@@ -54,12 +53,12 @@ export default function HomePage() {
   return (
     <div className="space-y-7 lg:max-w-2xl">
       <div className="flex items-center justify-between md:hidden">
-        <Link to="/settings" aria-label="Profile and settings" className="tap grid size-11 place-items-center rounded-full border border-line bg-surface text-sm font-semibold shadow-card">
+        <Link to="/profile" aria-label="Profile" className="tap grid size-11 place-items-center rounded-full border border-line bg-surface text-sm font-semibold shadow-card">
           {initial}
         </Link>
         <div className="flex items-center gap-2">
           {tools}
-          <Link to="/notifications" aria-label="Inbox" className="tap relative grid size-11 place-items-center rounded-full border border-line bg-surface text-ink shadow-card">
+          <Link to="/reminders" aria-label="My reminders" className="tap relative grid size-11 place-items-center rounded-full border border-line bg-surface text-ink shadow-card">
             <Bell size={18} />
             {unread > 0 && <span className="absolute right-3 top-3 size-2 rounded-full bg-error ring-2 ring-surface" />}
           </Link>
@@ -125,10 +124,27 @@ export default function HomePage() {
       )}
 
       <section>
+        <div className="mb-2.5 flex items-baseline justify-between px-1">
+          <h2 className="text-[17px] font-semibold tracking-tight">Coming up</h2>
+          <Link to="/schedule" className="tap text-[13px] font-medium text-accent">
+            Open schedule
+          </Link>
+        </div>
         {!hydrated ? (
           <Skeleton className="h-[130px] !rounded-card" />
+        ) : coming.length === 0 ? (
+          <div className="rounded-card border border-line bg-surface px-5 py-8 text-center shadow-card">
+            <p className="text-[15px] text-sub">Nothing coming up. You're all caught up.</p>
+            <Button className="mt-4" variant="primary" icon={Plus} onClick={() => openCreate()}>
+              Add a reminder
+            </Button>
+          </div>
         ) : (
-          <AppStack events={upcoming} integrations={integrations} personalSync={syncing ? 'Syncing…' : lastSynced ? 'Synced' : 'On this device'} now={now} tz={tz} onCreate={() => openCreate()} />
+          <div className="stagger space-y-2.5">
+            {coming.slice(0, 6).map((e) => (
+              <EventRowItem key={e.id} ev={e} now={now} tz={tz} reminders={remMap.get(e.id)} onToggle={(id, d) => actions.setComplete(id, d)} onMore={openActions} />
+            ))}
+          </div>
         )}
       </section>
     </div>
