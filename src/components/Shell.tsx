@@ -54,7 +54,7 @@ export function Shell() {
         </NavLink>
       </aside>
 
-      <main className="min-w-0 flex-1 px-4 pb-[calc(108px+env(safe-area-inset-bottom))] pt-[max(env(safe-area-inset-top),20px)] md:px-8 md:pb-12 md:pt-8 lg:px-12">
+      <main className="min-w-0 flex-1 px-4 pb-[calc(132px+env(safe-area-inset-bottom))] pt-[max(env(safe-area-inset-top),20px)] md:px-8 md:pb-12 md:pt-8 lg:px-12">
         {!online && (
           <div className="anim-fade mb-4 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-[13px] shadow-card">
             <CloudOff size={15} className="shrink-0 text-warning" />
@@ -75,19 +75,24 @@ export function Shell() {
 
       {/* mobile: floating glass pill */}
       <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),12px)] z-40 flex justify-center px-5 md:hidden">
-        <div className="pointer-events-auto grid h-[64px] w-full max-w-[400px] grid-cols-5 items-center rounded-full bg-white/60 px-2 shadow-[0_10px_32px_rgba(30,40,80,0.16)] backdrop-blur-2xl backdrop-saturate-150 dark:bg-white/10">
-          {TABS.slice(0, 2).map((t) => tabLink(t, badge(t.to)))}
-          <button onClick={() => openCreate()} aria-label="New reminder" className="tap mx-auto grid size-12 place-items-center rounded-full bg-ink text-bg shadow-[0_6px_16px_rgba(0,0,0,0.25)] active:scale-95">
-            <Plus size={22} strokeWidth={2.4} />
-          </button>
-          {TABS.slice(2).map((t) => tabLink(t, badge(t.to)))}
+        <div className="pointer-events-auto grid h-[64px] w-full max-w-[400px] grid-cols-4 items-center rounded-full border border-white/60 bg-white/40 px-2 shadow-[0_8px_30px_rgba(30,40,80,0.12),inset_0_0_14px_rgba(255,255,255,0.35)] backdrop-blur-3xl backdrop-brightness-110 backdrop-saturate-200 dark:border-white/15 dark:bg-white/5">
+          {TABS.map((t) => tabLink(t, badge(t.to)))}
         </div>
       </nav>
+
+      {/* mobile: add-reminder button, bottom right above the nav */}
+      <button
+        onClick={() => openCreate()}
+        aria-label="Add reminder"
+        className="tap fixed right-5 bottom-[calc(max(env(safe-area-inset-bottom),12px)+76px)] z-40 flex h-12 items-center gap-1.5 rounded-full bg-ink pl-3.5 pr-4 text-sm font-medium text-bg shadow-[0_8px_22px_rgba(0,0,0,0.25)] active:scale-95 md:hidden"
+      >
+        <Plus size={18} strokeWidth={2.4} /> Reminder
+      </button>
 
       <CreateSheet />
       <Panels />
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 md:bottom-8" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(144px+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 md:bottom-8" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={cx('anim-sheet rounded-full px-4 py-2 text-sm font-medium shadow-lg', t.kind === 'error' ? 'bg-error text-white' : 'bg-ink text-bg')}>
             {t.msg}
