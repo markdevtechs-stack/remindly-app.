@@ -55,7 +55,7 @@ export function Shell() {
         </NavLink>
       </aside>
 
-      <main className="min-w-0 flex-1 px-4 pb-[calc(84px+env(safe-area-inset-bottom))] pt-[max(env(safe-area-inset-top),16px)] md:px-8 md:pb-12 md:pt-8 lg:px-12">
+      <main className="min-w-0 flex-1 px-4 pb-[calc(108px+env(safe-area-inset-bottom))] pt-[max(env(safe-area-inset-top),20px)] md:px-8 md:pb-12 md:pt-8 lg:px-12">
         {!online && (
           <div className="anim-fade mb-4 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-[13px] shadow-card">
             <CloudOff size={15} className="shrink-0 text-warning" />
@@ -74,14 +74,11 @@ export function Shell() {
         </div>
       </main>
 
-      {/* mobile: one fixed, fixed-height tab bar with a centre create button */}
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-      >
-        <div className="mx-auto grid h-[60px] max-w-md grid-cols-5 items-center px-2">
+      {/* mobile: floating glass pill */}
+      <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),12px)] z-40 flex justify-center px-5 md:hidden">
+        <div className="pointer-events-auto grid h-[64px] w-full max-w-[400px] grid-cols-5 items-center rounded-full border border-white/70 bg-white/55 px-2 shadow-[0_12px_36px_rgba(30,40,80,0.16),inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-white/10">
           {TABS.slice(0, 2).map((t) => tabLink(t, badge(t.to)))}
-          <button onClick={() => openCreate()} aria-label="New reminder" className="tap mx-auto grid size-12 place-items-center rounded-full bg-ink text-bg shadow-card active:scale-95">
+          <button onClick={() => openCreate()} aria-label="New reminder" className="tap mx-auto grid size-12 place-items-center rounded-full bg-ink text-bg shadow-[0_6px_16px_rgba(0,0,0,0.25)] active:scale-95">
             <Plus size={22} strokeWidth={2.4} />
           </button>
           {TABS.slice(2).map((t) => tabLink(t, badge(t.to)))}
@@ -91,7 +88,7 @@ export function Shell() {
       <CreateSheet />
       <Panels />
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 md:bottom-8" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 md:bottom-8" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={cx('anim-sheet rounded-full px-4 py-2 text-sm font-medium shadow-lg', t.kind === 'error' ? 'bg-error text-white' : 'bg-ink text-bg')}>
             {t.msg}
@@ -121,7 +118,7 @@ function sideLink({ to, label, icon: Icon }: (typeof TABS)[number], count: numbe
 
 function tabLink({ to, label, icon: Icon }: (typeof TABS)[number], count: number) {
   return (
-    <NavLink key={to} to={to} end={to === '/'} aria-label={label} className="tap grid h-[52px] place-items-center">
+    <NavLink key={to} to={to} end={to === '/'} aria-label={label} className="tap grid h-[56px] place-items-center rounded-full">
       {({ isActive }) => (
         <span className={cx('relative flex flex-col items-center gap-0.5', isActive ? 'text-ink' : 'text-sub')}>
           <Icon size={22} strokeWidth={isActive ? 2.3 : 1.8} />

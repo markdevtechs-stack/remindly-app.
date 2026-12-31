@@ -53,7 +53,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-7 lg:max-w-2xl">
-      <div className="-mt-1 flex items-center justify-between md:hidden">
+      <div className="flex items-center justify-between md:hidden">
         <Link to="/settings" aria-label="Profile and settings" className="tap grid size-11 place-items-center rounded-full border border-line bg-surface text-sm font-semibold shadow-card">
           {initial}
         </Link>

@@ -65,7 +65,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
 
       <Group>
-        <Row icon={UserIcon} tint="#3b82f6" label={user?.name ?? 'You'} sub={user?.email ?? 'On this device'}>
+        <Row icon={UserIcon} tint="#3b82f6" avatar={(user?.name ?? '?').trim().slice(0, 1).toUpperCase() || '?'} label={user?.name ?? 'You'} sub={user?.email ?? 'On this device'}>
           <Button size="sm" icon={LogOut} onClick={() => void signOut()}>
             {mode === 'device' ? 'Switch user' : 'Sign out'}
           </Button>
@@ -280,10 +280,14 @@ function Group({ children }: { children: React.ReactNode }) {
   return <Card className="divide-y divide-line overflow-hidden">{children}</Card>
 }
 
-function Row({ icon: Icon, tint, label, sub, to, logo, children }: { icon: LucideIcon; tint: string; label: string; sub?: string; to?: string; logo?: string; children?: React.ReactNode }) {
+function Row({ icon: Icon, tint, label, sub, to, logo, avatar, children }: { icon: LucideIcon; tint: string; label: string; sub?: string; to?: string; logo?: string; avatar?: string; children?: React.ReactNode }) {
   const inner = (
     <>
-      <IconTile icon={Icon} tint={tint} tile="" size={34} logo={logo} />
+      {avatar ? (
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-[15px] font-semibold text-bg">{avatar}</span>
+      ) : (
+        <IconTile icon={Icon} tint={tint} tile="" size={34} logo={logo} />
+      )}
       <div className="min-w-0 flex-1">
         <p className="whitespace-nowrap text-[15px]">{label}</p>
         {sub && <p className="text-xs text-sub">{sub}</p>}
