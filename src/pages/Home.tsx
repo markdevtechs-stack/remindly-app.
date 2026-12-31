@@ -4,7 +4,7 @@ import { useActions, useApp, useConflicts, useNow, useReminderMap, useTz, useUi,
 import { useAuth } from '../state/auth'
 import { Badge, Button, CircleBtn, cx } from '../components/ui'
 import { EventRowItem, KIND_ICON } from '../components/EventRow'
-import { addDays, dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
+import { addDays, agoShort, dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
 import { activityStatus, workHighlights } from '../lib/work'
 import { ACTIVITY_LABEL } from '../types'
 import type { ActivityRow } from '../types'
@@ -36,6 +36,11 @@ export default function HomePage() {
   const initial = (user?.name ?? '?').slice(0, 1).toUpperCase()
   const shown = new Set([overview.next?.id, ...overview.attention.slice(0, 4).map((x) => x.ev.id)])
   const coming = upcoming.filter((e) => !shown.has(e.id))
+  const integrations = useApp((s) => s.integrations)
+  const linked = integrations.filter((i) => i.status !== 'disconnected')
+  const needsAttention = linked.filter((i) => i.status === 'permission_expired').length
+  const allSynced = linked.every((i) => i.status === 'connected' && !!i.last_synced_at)
+  const recentDone = events.filter((e) => e.completed_at && Date.now() - new Date(e.completed_at).getTime() < 7 * 86400000).sort((a, b) => +new Date(b.completed_at!) - +new Date(a.completed_at!))
   const hasWork = work.announcements.length + work.tasks.length + work.files.length > 0
   const hasOverview = hasWork || !!overview.next || overview.attention.length > 0 || conflicts.length > 0
 
@@ -143,21 +148,70 @@ export default function HomePage() {
             </div>
           </Link>
 
-          {/* bring in work */}
-          <Link to="/settings#apps" className="tap block rounded-card border border-line bg-surface p-5 shadow-card">
-            <div className="flex items-center -space-x-2">
-              {(['google_classroom', 'teams', 'google_calendar', 'outlook', 'gmail'] as const).map((id) => (
-                <span key={id} className="grid size-10 place-items-center rounded-full border-2 border-surface bg-white shadow-sm">
-                  <img src={logoFor(id)} alt="" className="size-5 object-contain" />
-                </span>
-              ))}
+          {/* apps: connect, or confirm what is connected */}
+          {linked.length === 0 ? (
+            <Link to="/settings#apps" className="tap block rounded-card border border-line bg-surface p-5 shadow-card">
+              <div className="flex items-center -space-x-2">
+                {(['google_classroom', 'teams', 'google_calendar', 'outlook', 'gmail'] as const).map((id) => (
+                  <span key={id} className="grid size-10 place-items-center rounded-full border-2 border-surface bg-white shadow-sm">
+                    <img src={logoFor(id)} alt="" className="size-5 object-contain" />
+                  </span>
+                ))}
+              </div>
+              <p className="mt-4 text-[17px] font-semibold tracking-tight">Bring your classes and meetings here</p>
+              <p className="mt-1 text-sm leading-snug text-sub">Connect Classroom, Teams, Calendar and more, and Remindly will keep every deadline in one place.</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent">
+                Connect an app <ChevronRight size={16} />
+              </span>
+            </Link>
+          ) : (
+            <div className="rounded-card border border-line bg-surface shadow-card">
+              <div className="px-5 pb-2 pt-5">
+                <p className="flex items-center gap-2 text-[17px] font-semibold tracking-tight">
+                  {needsAttention > 0 ? (
+                    <>
+                      <span className="grid size-5 place-items-center rounded-full bg-warning text-white">
+                        <AlertTriangle size={12} strokeWidth={2.6} />
+                      </span>
+                      {needsAttention} app{needsAttention === 1 ? '' : 's'} need{needsAttention === 1 ? 's' : ''} attention
+                    </>
+                  ) : allSynced ? (
+                    <>
+                      <span className="grid size-5 place-items-center rounded-full bg-success text-white">
+                        <Check size={13} strokeWidth={3} />
+                      </span>
+                      You're all caught up
+                    </>
+                  ) : (
+                    'Getting your apps ready'
+                  )}
+                </p>
+              </div>
+              <div className="divide-y divide-line">
+                {linked.map((i) => {
+                  const info = PROVIDERS[i.provider]
+                  const logo = logoFor(i.provider)
+                  const Icon = info.icon
+                  const bad = i.status === 'permission_expired'
+                  const line = bad ? 'Sign-in expired. Reconnect to keep syncing.' : i.status === 'synchronizing' ? 'Syncing…' : i.last_synced_at ? `Nothing new · checked ${agoShort(i.last_synced_at, now)}` : 'Waiting for the first sync'
+                  return (
+                    <Link key={i.id} to={`/apps/${i.provider}`} className="tap flex items-center gap-3 px-5 py-3 hover:bg-muted/50">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-white">{logo ? <img src={logo} alt="" className="size-5 object-contain" /> : <Icon size={18} />}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-medium">{info.name}</span>
+                        <span className={cx('block truncate text-xs', bad ? 'text-warning' : 'text-sub')}>{line}</span>
+                        <span className="block truncate text-xs text-sub/80">Watches {info.provides.slice(0, 3).join(', ').toLowerCase()}</span>
+                      </span>
+                      <ChevronRight size={16} className="shrink-0 text-sub" />
+                    </Link>
+                  )
+                })}
+              </div>
+              <Link to="/settings#apps" className="tap flex items-center justify-between rounded-b-card border-t border-line px-5 py-3.5 text-sm font-medium text-accent hover:bg-muted/50">
+                {linked.length < 7 ? 'Connect more apps' : 'Manage apps'} <ChevronRight size={16} />
+              </Link>
             </div>
-            <p className="mt-4 text-[17px] font-semibold tracking-tight">Bring your classes and meetings here</p>
-            <p className="mt-1 text-sm leading-snug text-sub">Connect Classroom, Teams, Calendar and more, and Remindly will keep every deadline in one place.</p>
-            <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent">
-              Connect an app <ChevronRight size={16} />
-            </span>
-          </Link>
+          )}
         </div>
       )}
 
@@ -171,6 +225,21 @@ export default function HomePage() {
           </div>
           <div className="stagger space-y-2.5">
             {coming.slice(0, 6).map((e) => (
+              <EventRowItem key={e.id} ev={e} now={now} tz={tz} reminders={remMap.get(e.id)} onToggle={(id, d) => actions.setComplete(id, d)} onMore={openActions} />
+            ))}
+          </div>
+        </section>
+      )}
+      {hydrated && recentDone.length > 0 && (
+        <section>
+          <div className="mb-2.5 flex items-baseline justify-between px-1">
+            <h2 className="text-[17px] font-semibold tracking-tight">Completed</h2>
+            <Link to="/reminders?tab=done" className="tap text-[13px] font-medium text-accent">
+              See all
+            </Link>
+          </div>
+          <div className="space-y-2.5">
+            {recentDone.slice(0, 3).map((e) => (
               <EventRowItem key={e.id} ev={e} now={now} tz={tz} reminders={remMap.get(e.id)} onToggle={(id, d) => actions.setComplete(id, d)} onMore={openActions} />
             ))}
           </div>

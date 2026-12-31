@@ -16,13 +16,14 @@ export function activityStatus(a: ActivityRow, now: Date): WorkStatus | 'overdue
   return isActivityOverdue(a, now) ? 'overdue' : a.status ?? 'new'
 }
 
-export type Bucket = 'new' | 'tasks' | 'announcements' | 'files' | 'meetings' | 'done'
-export const BUCKET_LABEL: Record<Bucket, string> = { new: 'New', tasks: 'Assignments and tasks', announcements: 'Announcements', files: 'Files', meetings: 'Meetings', done: 'Done' }
+export type Bucket = 'all' | 'new' | 'tasks' | 'announcements' | 'files' | 'meetings' | 'done'
+export const BUCKET_LABEL: Record<Bucket, string> = { all: 'All', new: 'New', tasks: 'Assignments and tasks', announcements: 'Announcements', files: 'Files', meetings: 'Meetings', done: 'Completed' }
 
 const inBucket = (a: ActivityRow, b: Bucket): boolean => {
   const live = !a.archived_at
   if (b === 'done') return !!a.archived_at || (isTaskLike(a) && isDone(a))
   if (!live) return false
+  if (b === 'all') return !(isTaskLike(a) && isDone(a))
   if (b === 'new') return !a.read_at
   if (b === 'tasks') return isTaskLike(a) && !isDone(a)
   if (b === 'announcements') return a.type === 'announcement' || a.type === 'mention'
@@ -31,11 +32,11 @@ const inBucket = (a: ActivityRow, b: Bucket): boolean => {
 }
 
 export function bucketActivities(list: ActivityRow[], now: Date): Record<Bucket, ActivityRow[]> {
-  const out: Record<Bucket, ActivityRow[]> = { new: [], tasks: [], announcements: [], files: [], meetings: [], done: [] }
+  const out: Record<Bucket, ActivityRow[]> = { all: [], new: [], tasks: [], announcements: [], files: [], meetings: [], done: [] }
   for (const a of list) for (const b of Object.keys(out) as Bucket[]) if (inBucket(a, b)) out[b].push(a)
   const recent = (x: ActivityRow, y: ActivityRow) => y.occurred_at.localeCompare(x.occurred_at)
   const saved = (x: ActivityRow, y: ActivityRow) => Number(y.saved) - Number(x.saved)
-  for (const b of ['new', 'announcements', 'files', 'done'] as Bucket[]) out[b].sort((x, y) => saved(x, y) || recent(x, y))
+  for (const b of ['all', 'new', 'announcements', 'files', 'done'] as Bucket[]) out[b].sort((x, y) => saved(x, y) || recent(x, y))
   // work to do: overdue first, then by due date; items without a date last
   out.tasks.sort((x, y) => saved(x, y) || (dueMs(x) ?? Infinity) - (dueMs(y) ?? Infinity))
   out.meetings.sort((x, y) => saved(x, y) || (dueMs(x) ?? new Date(x.occurred_at).getTime()) - (dueMs(y) ?? new Date(y.occurred_at).getTime()))
