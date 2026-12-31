@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ArrowRight, Bell, CalendarCheck, Eye, EyeOff, HardDrive, Lock, Mail, ShieldCheck, User } from 'lucide-react'
+import { ArrowRight, CalendarCheck, Eye, EyeOff, HardDrive, Lock, Mail, ShieldCheck, User } from 'lucide-react'
 import { useAuth } from '../state/auth'
 import { logoFor } from '../lib/providers'
 import type { ProviderId } from '../types'
 import { Spinner } from '../components/ui'
+import brand from '../assets/brand.png'
 
 const SHOWCASE: { id: ProviderId; label: string; line: string }[] = [
   { id: 'google_classroom', label: 'Assignment due', line: 'Essay draft · tomorrow' },
@@ -47,8 +48,8 @@ export default function LoginPage() {
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[420px] flex-col px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),28px)]">
         {/* brand */}
         <div className="anim-fade pt-6 text-center">
-          <span className="mx-auto grid size-14 place-items-center rounded-full bg-ink text-bg shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
-            <Bell size={24} />
+          <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-white shadow-[0_8px_24px_rgba(37,99,235,0.22)]">
+            <img src={brand} alt="" className="size-9 object-contain" />
           </span>
           <h1 className="mt-4 text-[28px] font-semibold tracking-tight">Remindly</h1>
           <p className="mx-auto mt-1.5 max-w-[300px] text-[15px] leading-snug text-sub">Everything you need to remember, from every app, in one calm place.</p>

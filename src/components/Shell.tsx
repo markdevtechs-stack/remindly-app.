@@ -1,10 +1,11 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Bell, CalendarDays, CloudOff, Home, Inbox, Plus, RefreshCw, Search, Settings, Sparkles } from 'lucide-react'
+import { CalendarDays, CloudOff, Home, Inbox, Plus, RefreshCw, Search, Settings, Sparkles } from 'lucide-react'
 import { useApp, useUi } from '../state/app'
 import { useAuth } from '../state/auth'
 import { CreateSheet } from './CreateSheet'
 import { Panels } from './Panels'
 import { cx } from './ui'
+import brand from '../assets/brand.png'
 
 const TABS = [
   { to: '/', label: 'Home', icon: Home },
@@ -28,9 +29,7 @@ export function Shell() {
       {/* desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-[240px] shrink-0 flex-col px-3 py-5 md:flex">
         <div className="mb-6 flex items-center gap-2 px-3">
-          <span className="grid size-7 place-items-center rounded-full bg-ink text-bg">
-            <Bell size={15} />
-          </span>
+          <img src={brand} alt="" className="size-7 object-contain" />
           <span className="text-[15px] font-semibold tracking-tight">Remindly</span>
         </div>
         <nav className="flex flex-col gap-1">
