@@ -75,19 +75,21 @@ export function Shell() {
 
       {/* mobile: floating glass pill */}
       <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),12px)] z-40 flex justify-center px-5 md:hidden">
-        <div className="pointer-events-auto grid h-[64px] w-full max-w-[400px] grid-cols-4 items-center rounded-full border border-white/60 bg-white/40 px-2 shadow-[0_8px_30px_rgba(30,40,80,0.12),inset_0_0_14px_rgba(255,255,255,0.35)] backdrop-blur-3xl backdrop-brightness-110 backdrop-saturate-200 dark:border-white/15 dark:bg-white/5">
+        <div className="pointer-events-auto grid h-[64px] w-full max-w-[400px] grid-cols-4 items-center rounded-full border border-ink/20 bg-surface/50 px-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-2xl backdrop-saturate-150">
           {TABS.map((t) => tabLink(t, badge(t.to)))}
         </div>
       </nav>
 
       {/* mobile: add-reminder button, bottom right above the nav */}
+      {loc.pathname === '/' && (
       <button
         onClick={() => openCreate()}
         aria-label="Add reminder"
         className="tap fixed right-5 bottom-[calc(max(env(safe-area-inset-bottom),12px)+76px)] z-40 flex h-12 items-center gap-1.5 rounded-full bg-ink pl-3.5 pr-4 text-sm font-medium text-bg shadow-[0_8px_22px_rgba(0,0,0,0.25)] active:scale-95 md:hidden"
       >
-        <Plus size={18} strokeWidth={2.4} /> Reminder
+        <Plus size={18} strokeWidth={2} /> Reminder
       </button>
+      )}
 
       <CreateSheet />
       <Panels />
@@ -122,12 +124,12 @@ function sideLink({ to, label, icon: Icon }: (typeof TABS)[number], count: numbe
 
 function tabLink({ to, label, icon: Icon }: (typeof TABS)[number], count: number) {
   return (
-    <NavLink key={to} to={to} end={to === '/'} aria-label={label} className="tap grid h-[56px] place-items-center rounded-full">
+    <NavLink key={to} to={to} end={to === '/'} aria-label={label} className="tap grid h-[56px] place-items-center">
       {({ isActive }) => (
-        <span className={cx('relative flex flex-col items-center gap-0.5', isActive ? 'text-ink' : 'text-sub')}>
-          <Icon size={22} strokeWidth={isActive ? 2.3 : 1.8} />
+        <span className={cx('relative flex h-[50px] w-full flex-col items-center justify-center gap-0.5 rounded-full transition-colors', isActive ? 'bg-ink/[0.08] text-ink' : 'text-sub')}>
+          <Icon size={21} strokeWidth={1.5} />
           <span className={cx('text-[10.5px] leading-none', isActive ? 'font-semibold' : 'font-medium')}>{label}</span>
-          {count > 0 && <span className="absolute -right-1.5 -top-0.5 size-2.5 rounded-full bg-error ring-2 ring-bg" />}
+          {count > 0 && <span className="absolute right-[calc(50%-18px)] top-2 size-2 rounded-full bg-error" />}
         </span>
       )}
     </NavLink>

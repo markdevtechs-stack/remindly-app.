@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, Bell, Check, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Plus, Search, Sparkles, Video } from 'lucide-react'
 import { useActions, useApp, useConflicts, useNow, useReminderMap, useTz, useUi, useUnified } from '../state/app'
 import { useAuth } from '../state/auth'
-import { Badge, Button, CircleBtn, Skeleton, cx } from '../components/ui'
+import { Badge, Button, CircleBtn, cx } from '../components/ui'
 import { EventRowItem, KIND_ICON } from '../components/EventRow'
 import { dayKey, fmtDateShort, fmtDayKey, fmtTime, greeting, relativeFromNow } from '../lib/time'
 import { activityStatus, workHighlights } from '../lib/work'
@@ -123,30 +123,21 @@ export default function HomePage() {
         </section>
       )}
 
-      <section>
-        <div className="mb-2.5 flex items-baseline justify-between px-1">
-          <h2 className="text-[17px] font-semibold tracking-tight">Coming up</h2>
-          <Link to="/schedule" className="tap text-[13px] font-medium text-accent">
-            Open schedule
-          </Link>
-        </div>
-        {!hydrated ? (
-          <Skeleton className="h-[130px] !rounded-card" />
-        ) : coming.length === 0 ? (
-          <div className="rounded-card border border-line bg-surface px-5 py-8 text-center shadow-card">
-            <p className="text-[15px] text-sub">Nothing coming up. You're all caught up.</p>
-            <Button className="mt-4" variant="primary" icon={Plus} onClick={() => openCreate()}>
-              Add a reminder
-            </Button>
+      {hydrated && coming.length > 0 && (
+        <section>
+          <div className="mb-2.5 flex items-baseline justify-between px-1">
+            <h2 className="text-[17px] font-semibold tracking-tight">Coming up</h2>
+            <Link to="/schedule" className="tap text-[13px] font-medium text-accent">
+              Open schedule
+            </Link>
           </div>
-        ) : (
           <div className="stagger space-y-2.5">
             {coming.slice(0, 6).map((e) => (
               <EventRowItem key={e.id} ev={e} now={now} tz={tz} reminders={remMap.get(e.id)} onToggle={(id, d) => actions.setComplete(id, d)} onMore={openActions} />
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   )
 }
