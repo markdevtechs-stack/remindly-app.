@@ -92,14 +92,14 @@ export default function SettingsPage() {
       <section id="apps" className="scroll-mt-6">
         <Heading>Connected applications</Heading>
         <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
-          <button onClick={() => toggle('apps')} aria-expanded={open === 'apps'} aria-label={`Connected applications, ${connectedCount === 0 ? 'nothing connected yet' : connectedCount + ' connected'}`} className="tap flex w-full items-center gap-3 px-4 py-5 text-left">
+          <button onClick={() => toggle('apps')} aria-expanded={open === 'apps'} aria-label={`Connected applications, ${connectedCount === 0 ? 'nothing connected yet' : connectedCount + ' connected'}`} className="tap flex w-full items-center gap-3 px-4 py-4 text-left">
             <span className="flex min-w-0 flex-1 items-center" aria-hidden>
               {STACK.map((p, i) => (
-                <span key={p} className="grid size-[60px] shrink-0 place-items-center rounded-full border border-line bg-white shadow-sm max-[380px]:size-14" style={{ marginLeft: i === 0 ? 0 : -15, zIndex: 10 - i }}>
-                  {logoFor(p) ? <img src={logoFor(p)} alt="" className="size-9 object-contain max-[380px]:size-8" /> : <IconTile icon={PROVIDERS[p].icon} tint={PROVIDERS[p].tint} tile="" size={34} />}
+                <span key={p} className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-line bg-white shadow-sm" style={{ marginLeft: i === 0 ? 0 : -5, zIndex: 10 - i }}>
+                  {logoFor(p) ? <img src={logoFor(p)} alt="" className="size-7 object-contain" /> : <IconTile icon={PROVIDERS[p].icon} tint={PROVIDERS[p].tint} tile="" size={26} />}
                 </span>
               ))}
-              {EXTERNAL_PROVIDERS.length > STACK.length && <span className="ml-2.5 text-sm font-medium text-sub">+{EXTERNAL_PROVIDERS.length - STACK.length}</span>}
+              {EXTERNAL_PROVIDERS.length > STACK.length && <span className="ml-2 text-sm font-medium text-sub">+{EXTERNAL_PROVIDERS.length - STACK.length}</span>}
             </span>
             <ChevronDown size={20} className={cx('shrink-0 text-sub transition-transform duration-300', open === 'apps' && 'rotate-180')} />
           </button>
