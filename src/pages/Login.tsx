@@ -57,19 +57,19 @@ export default function LoginPage() {
         <div className="absolute -bottom-32 left-10 size-[340px] rounded-full bg-[#d6f3e6]/70 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto flex h-full w-full max-w-[420px] flex-col max-[720px]:justify-center px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),28px)]">
+      <div className="relative mx-auto flex h-full w-full max-w-[420px] flex-col px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),28px)]">
         {/* brand */}
-        <div className="anim-fade pt-6 text-center">
+        <div className="anim-fade pt-6 text-center max-[780px]:pt-2">
           <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-white shadow-[0_8px_24px_rgba(37,99,235,0.22)]">
             <img src={brand} alt="" className="size-9 object-contain" />
           </span>
-          <h1 className="mt-4 text-[28px] font-semibold tracking-tight">Remindly</h1>
-          <p className="mx-auto mt-1.5 max-w-[300px] text-[15px] leading-snug text-sub">Everything you need to remember, from every app, in one calm place.</p>
+          <h1 className="mt-4 text-[28px] max-[780px]:mt-2.5 font-semibold tracking-tight">Remindly</h1>
+          <p className="mx-auto mt-1.5 max-w-[300px] text-[15px] leading-snug text-sub max-[720px]:hidden">Everything you need to remember, from every app, in one calm place.</p>
         </div>
 
         {/* floating preview cards */}
-        <div className="flex min-h-0 flex-1 items-center overflow-hidden py-3 max-[720px]:hidden">
-        <div aria-hidden className="relative mx-auto h-[176px] w-full max-w-[340px] shrink-0">
+        <div className="flex min-h-0 flex-1 items-center justify-center py-2">
+        <div aria-hidden className="relative mx-auto h-[176px] w-full max-w-[340px] shrink-0 max-[780px]:origin-center max-[780px]:scale-[0.86] max-[720px]:scale-[0.8]">
           {SHOWCASE.map((c, i) => {
             const logo = logoFor(c.id)
             const pos = ['left-0 top-0 -rotate-2', 'right-0 top-[58px] rotate-1', 'left-4 top-[116px] -rotate-1'][i]
@@ -109,7 +109,7 @@ export default function LoginPage() {
               <button type="submit" className="tap flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-medium text-bg shadow-[0_8px_20px_rgba(0,0,0,0.18)] active:scale-[0.99]">
                 Get started <ArrowRight size={17} />
               </button>
-              <p className="flex items-start gap-2 pt-1 text-xs leading-relaxed text-sub">
+              <p className="flex items-start max-[720px]:hidden gap-2 pt-1 text-xs leading-relaxed text-sub">
                 <HardDrive size={14} className="mt-0.5 shrink-0" />
                 Supabase isn't set up yet, so your data stays only in this browser. Add your Supabase keys to turn on accounts and sync across devices.
               </p>
@@ -158,7 +158,7 @@ export default function LoginPage() {
           )}
         </div>
 
-        <div className="mt-auto pt-8 text-center">
+        <div className="mt-auto pt-6 text-center max-[780px]:pt-3">
           <p className="flex items-center justify-center gap-1.5 text-xs text-sub">
             <ShieldCheck size={14} /> Your data is private to you. Calendars and mail are only read after you connect them.
           </p>
