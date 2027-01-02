@@ -137,7 +137,9 @@ export default function LoginPage() {
                     <User size={18} className="shrink-0 text-sub" />
                     <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" autoComplete="name" className={bare} />
                   </label>
-                ) : null}
+                ) : (
+                  <div aria-hidden className="h-12" />
+                )}
                 <label className={field}>
                   <Mail size={18} className="shrink-0 text-sub" />
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" autoComplete="email" className={bare} />
@@ -153,7 +155,6 @@ export default function LoginPage() {
                 <button type="submit" disabled={busy} className="tap flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-medium text-bg shadow-[0_8px_20px_rgba(0,0,0,0.18)] active:scale-[0.99] disabled:opacity-60">
                   {busy ? <Spinner /> : tab === 'in' ? 'Sign in' : 'Create account'}
                 </button>
-                {tab === 'in' && <div aria-hidden className="h-12" />}
               </form>
             </>
           )}
