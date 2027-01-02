@@ -152,7 +152,12 @@ export function agoShort(iso: string | null, now: Date): string {
   return `${Math.round(mins / 1440)}d ago`
 }
 
+/** Reminder times offered everywhere. Positive = before, 0 = when it starts, negative = if still not done afterwards. */
+export const MISSED_OFFSET = -10
+export const OFFSET_CHOICES = [1440, 120, 60, 30, 15, 5, 0, MISSED_OFFSET]
+
 export function offsetLabel(min: number): string {
+  if (min < 0) return 'If missed'
   if (min === 0) return 'At time'
   if (min % 1440 === 0) return `${min / 1440} day${min === 1440 ? '' : 's'} before`
   if (min % 60 === 0) return `${min / 60} hour${min === 60 ? '' : 's'} before`

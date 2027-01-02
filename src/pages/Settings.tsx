@@ -9,12 +9,37 @@ import { useAuth } from '../state/auth'
 import { Button, Card, CircleBtn, Confirm, Disclosure, IconTile, PageHeader, Segmented, Switch, cx } from '../components/ui'
 import { STATUS_TEXT, statusOf } from '../components/AppCard'
 import { EXTERNAL_PROVIDERS, PROVIDERS, logoFor } from '../lib/providers'
-import { offsetLabel } from '../lib/time'
+import { OFFSET_CHOICES, offsetLabel } from '../lib/time'
 import { KIND_LABEL, ACTIVITY_LABEL } from '../types'
 import type { ActivityType, Kind } from '../types'
 
-const PRESETS: number[][] = [[], [0], [5], [10], [15], [30], [60], [120], [1440], [1440, 60], [60, 15]]
-const presetLabel = (p: number[]) => (p.length === 0 ? 'No reminder' : p.map((o) => offsetLabel(o).replace(' before', '')).join(' + ') + (p.length === 1 && p[0] === 0 ? '' : ' before'))
+const timeLabel = (o: number) => (o === 0 ? 'Starts now' : o === 1440 ? '1 day before' : o < 0 ? 'If missed' : offsetLabel(o))
+const summarize = (v: number[]) => (v.length === 0 ? 'No reminder' : [...v].sort((a, b) => b - a).map((o) => timeLabel(o).replace(' before', '')).join(', '))
+
+function KindTimes({ label, value, onChange }: { label: string; value: number[]; onChange: (v: number[]) => void }) {
+  const [open, setOpen] = useState(false)
+  const toggle = (o: number) => onChange(value.includes(o) ? value.filter((x) => x !== o) : [...value, o])
+  return (
+    <div className="py-1">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="tap flex min-h-11 w-full items-center justify-between gap-3 text-left">
+        <span className="text-[15px]">{label}</span>
+        <span className="flex min-w-0 items-center gap-1 text-sm text-sub">
+          <span className="truncate">{summarize(value)}</span>
+          <ChevronRight size={15} className={cx('shrink-0 transition-transform', open && 'rotate-90')} />
+        </span>
+      </button>
+      {open && (
+        <div className="anim-fade flex flex-wrap gap-1.5 pb-2.5 pt-1">
+          {OFFSET_CHOICES.map((o) => (
+            <button key={o} type="button" aria-pressed={value.includes(o)} onClick={() => toggle(o)} className={cx('tap rounded-full border px-3 py-1.5 text-[13px]', value.includes(o) ? 'border-ink bg-ink font-medium text-bg' : 'border-line bg-surface text-sub')}>
+              {timeLabel(o)}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function SettingsPage() {
   const actions = useActions()
@@ -45,7 +70,6 @@ export default function SettingsPage() {
 
   const toggle = (k: string) => setOpen((o) => (o === k ? null : k))
   const setDefault = (k: Kind | 'important', v: number[]) => actions.savePrefs({ defaults: { ...prefs.defaults, [k]: v } })
-  const selectCls = 'tap max-w-[170px] cursor-pointer appearance-none truncate rounded-full bg-transparent min-h-10 py-1 pl-2 pr-1 text-right text-sm text-sub focus:outline-none'
   const connectedCount = integrations.filter((i) => i.status === 'connected').length
 
   return (
@@ -98,19 +122,10 @@ export default function SettingsPage() {
         <Disclosure title="Default reminder times" summary="How early you're reminded" open={open === 'defaults'} onToggle={() => toggle('defaults')}>
           <div className="divide-y divide-line">
             {(['meeting', 'appointment', 'deadline', 'reminder', 'task', 'important'] as const).map((k) => (
-              <div key={k} className="flex items-center justify-between gap-3 py-1">
-                <span className="text-[15px]">{k === 'important' ? 'Important events' : KIND_LABEL[k] + 's'}</span>
-                <select aria-label={`Default reminder for ${k}`} className={selectCls} value={JSON.stringify(prefs.defaults[k])} onChange={(e) => setDefault(k, JSON.parse(e.target.value) as number[])}>
-                  {PRESETS.map((p) => (
-                    <option key={JSON.stringify(p)} value={JSON.stringify(p)}>
-                      {presetLabel(p)}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <KindTimes key={k} label={k === 'important' ? 'Important events' : KIND_LABEL[k] + 's'} value={prefs.defaults[k]} onChange={(v) => setDefault(k, v)} />
             ))}
           </div>
-          <p className="mt-2 text-xs text-sub">Applies to new items and to upcoming reminders that use the default.</p>
+          <p className="mt-2 text-xs text-sub">Pick as many as you like. "If missed" alerts you 10 minutes after the time if it isn't marked done. Applies to new items and to upcoming reminders that use the default.</p>
         </Disclosure>
 
         <Disclosure title="Alerts from my apps" summary="Choose what's worth an alert" open={open === 'work'} onToggle={() => toggle('work')}>

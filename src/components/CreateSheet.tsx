@@ -6,11 +6,11 @@ import { KIND_LABEL } from '../types'
 import { useActions, useApp, useTz, useUi } from '../state/app'
 import { parseQuick } from '../lib/parser'
 import { offsetsFor } from '../lib/reminders'
-import { addDays, dayKey, fmtDayKey, fmtTimeKey, offsetLabel, timeOfDay, zonedToUtc } from '../lib/time'
+import { addDays, dayKey, fmtDayKey, fmtTimeKey, OFFSET_CHOICES, offsetLabel, timeOfDay, zonedToUtc } from '../lib/time'
 import { Button, Expand, Field, Sheet, Switch, cx, inputCls } from './ui'
 
 const KINDS: Kind[] = ['reminder', 'appointment', 'task', 'deadline', 'meeting']
-const CHOICES = [0, 5, 15, 30, 60, 120, 1440]
+const CHOICES = [...OFFSET_CHOICES].reverse()
 
 interface Form {
   quick: string
@@ -245,7 +245,7 @@ function Inner({ open, onClose, toast }: { open: boolean; onClose: () => void; t
                 <div className="flex flex-wrap gap-1.5">
                   {CHOICES.map((o) => (
                     <button key={o} aria-pressed={effective.includes(o)} onClick={() => toggleOffset(o)} className={cx('tap rounded-full border px-3 py-1 text-[13px]', effective.includes(o) ? 'border-ink bg-ink font-medium text-bg' : 'border-line bg-surface text-sub hover:bg-muted')}>
-                      {offsetLabel(o).replace(' before', '')}
+                      {o === 0 ? 'Starts now' : offsetLabel(o).replace(' before', '')}
                     </button>
                   ))}
                 </div>

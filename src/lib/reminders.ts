@@ -96,6 +96,7 @@ export function applyQuietHours(fireIso: string, prefs: Pick<PrefsRow, 'quiet_en
 
 export function reminderBody(ev: EventRow, offset: number, tz: string): string {
   const noun = ev.kind === 'meeting' ? 'Meeting' : ev.kind === 'appointment' ? 'Appointment' : ev.kind === 'deadline' ? 'Deadline' : ev.kind === 'task' ? 'Task' : 'Reminder'
+  if (offset < 0) return ev.kind === 'deadline' ? `You missed a deadline: ${ev.title}.` : `You missed this. It was at ${fmtTime(ev.starts_at, tz)}.`
   if (offset === 0) return ev.kind === 'meeting' || ev.kind === 'appointment' ? `${noun} starts now.` : `${noun}: ${fmtTime(ev.starts_at, tz)}.`
   const when = offset % 1440 === 0 ? (offset === 1440 ? 'tomorrow' : `in ${offset / 1440} days`) : offset % 60 === 0 ? `in ${offset / 60} hour${offset === 60 ? '' : 's'}` : `in ${offset} minutes`
   if (ev.kind === 'meeting' || ev.kind === 'appointment') return `${noun} starts ${when}.`
@@ -130,7 +131,9 @@ export function runTick(
     out.reminderUpdates.push({ ...r, status: 'delivered' })
     const endMs = new Date(ev.ends_at ?? ev.starts_at).getTime()
     // if the event is already over (app was closed), mark delivered without alerting
-    if (haveForReminder.has(r.id) || endMs < now.getTime() - 5 * 60000) continue
+    // an ordinary alert is pointless once the event is over; a "missed" alert is meant to fire afterwards
+    const stale = r.offset_min < 0 ? new Date(due).getTime() < now.getTime() - 2 * 3600000 : endMs < now.getTime() - 5 * 60000
+    if (haveForReminder.has(r.id) || stale) continue
     out.newNotifications.push({
       id: uid(),
       user_id: r.user_id,

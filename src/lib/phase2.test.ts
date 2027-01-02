@@ -121,3 +121,20 @@ describe('assistant', () => {
     expect(ask('brief me', es, NOW, TZ, true).text).toMatch(/today/)
   })
 })
+
+describe('missed alerts', () => {
+  it('fire after the time only if the item is not done and not long stale', async () => {
+    const { planReminders, runTick, reminderBody } = await import('./reminders')
+    const { DEFAULT_REMINDERS } = await import('../types')
+    const prefs = { defaults: DEFAULT_REMINDERS, timezone: 'UTC', quiet_enabled: false, quiet_start: '22:00', quiet_end: '07:00' } as never
+    const ev = { id: 'e1', user_id: 'u', title: 'Call mom', kind: 'reminder', starts_at: '2030-01-01T10:00:00.000Z', ends_at: null, reminder_offsets: [0, -10], important: false, completed_at: null, deleted_at: null, provider: 'personal' } as never
+    const plan = planReminders(ev, [], prefs, new Date('2030-01-01T09:00:00Z'))
+    expect(plan.upserts.map((r) => r.offset_min).sort((a, b) => a - b)).toEqual([-10, 0])
+    expect(plan.upserts.find((r) => r.offset_min === -10)!.fire_at).toBe('2030-01-01T10:10:00.000Z')
+    const fired = (e: unknown, iso: string) => runTick([e as never], plan.upserts, [], prefs, new Date(iso)).newNotifications.length
+    expect(fired(ev, '2030-01-01T10:11:00Z')).toBe(1) // the at-time alert is stale by now; only the missed one speaks
+    expect(fired(ev, '2030-01-01T14:00:00Z')).toBe(0)
+    expect(fired({ ...(ev as object), completed_at: '2030-01-01T10:02:00Z' }, '2030-01-01T10:11:00Z')).toBe(0)
+    expect(reminderBody(ev, -10, 'UTC')).toMatch(/missed/i)
+  })
+})
