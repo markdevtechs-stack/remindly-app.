@@ -18,7 +18,6 @@ const PERIODS: { value: Period; label: string }[] = [
   { value: 'year', label: 'Year' },
 ]
 const STATUS_TONE: Record<AttendanceStatus, string> = { present: 'bg-success', absent: 'bg-error', not_counted: 'bg-sub/40' }
-const KIND_NAME: Record<string, string> = { task: 'Tasks', deadline: 'Deadlines', reminder: 'Reminders', assignment: 'Assignments' }
 
 export default function StatsPage() {
   const tz = useTz()
@@ -90,7 +89,7 @@ export default function StatsPage() {
 
 function ViewMenu({ tab, setTab, period, setPeriod }: { tab: Tab; setTab: (t: Tab) => void; period: Period; setPeriod: (p: Period) => void }) {
   const [open, setOpen] = useState(false)
-  const tabs: { value: Tab; label: string }[] = [{ value: 'overview', label: 'Overview' }, { value: 'attendance', label: 'Attendance' }, { value: 'history', label: 'History' }]
+  const tabs: { value: Tab; label: string }[] = [{ value: 'overview', label: 'Overview' }, { value: 'attendance', label: 'Attendance' }, { value: 'history', label: 'Activity log' }]
   const item = (on: boolean, label: string, click: () => void) => (
     <button key={label} role="option" aria-selected={on} onClick={click} className={cx('tap flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[14px]', on ? 'bg-muted font-semibold' : 'hover:bg-muted/60')}>
       {label}
@@ -180,31 +179,31 @@ function Overview({ r, period }: { r: ReturnType<typeof useRecap>; period: Perio
         <div className="flex items-center gap-5">
           <Ring pct={t.rate} />
           <div className="min-w-0">
-            <p className="text-[13px] font-medium opacity-60">Productivity</p>
-            <p className="mt-0.5 text-[44px] font-semibold leading-none tracking-tight">{t.rate === null ? 'None' : `${t.rate}%`}</p>
+            <p className="text-[13px] font-medium opacity-60">Tasks finished</p>
+            <p className="mt-0.5 text-[44px] font-semibold leading-none tracking-tight">{t.rate === null ? '–' : `${t.rate}%`}</p>
             <div className="mt-2 text-[12px] opacity-80"><Delta now={t.rate} before={r.prevTasks.rate} unit="%" dark /></div>
           </div>
         </div>
-        <p className="mt-4 text-[12.5px] leading-snug opacity-60">{t.planned === 0 ? 'Nothing was due in this period.' : `${t.plannedDone} of ${t.planned} due ${period === 'day' ? 'today' : 'this ' + period} finished. Cancelled items are left out.`}</p>
+        <p className="mt-4 text-[12.5px] leading-snug opacity-60">{t.planned === 0 ? 'Nothing was due in this period yet.' : `You finished ${t.plannedDone} of ${t.planned} tasks due ${period === 'day' ? 'today' : 'this ' + period}.`}</p>
       </div>
 
       <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
-        <Stat label="Completed" value={t.completed} tone="text-success" />
-        <Stat label="Open" value={t.remaining} />
-        <Stat label="Overdue" value={t.overdue} tone={t.overdue ? 'text-error' : undefined} />
+        <Stat label="Done" value={t.completed} tone="text-success" />
+        <Stat label="To do" value={t.remaining} />
+        <Stat label="Late" value={t.overdue} tone={t.overdue ? 'text-error' : undefined} />
       </div>
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {[['Received', t.received], ['Submitted', t.submitted], ['Cancelled', t.cancelled]].map(([l, v]) => (
+        {[["Added", t.received], ["Handed in", t.submitted], ["Cancelled", t.cancelled]].map(([l, v]) => (
           <span key={l as string} className="shrink-0 rounded-full bg-muted px-3.5 py-2 text-[13px] text-sub"><b className="mr-1.5 font-semibold text-ink">{v}</b>{l}</span>
         ))}
       </div>
 
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-[15px] font-semibold tracking-tight">Created and completed</p>
+          <p className="text-[15px] font-semibold tracking-tight">Added vs finished</p>
           <span className="flex items-center gap-3 text-xs text-sub">
-            <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-ink/25" />Created</span>
-            <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-accent" />Completed</span>
+            <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-ink/25" />Added</span>
+            <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-accent" />Finished</span>
           </span>
         </div>
         <svg viewBox={`0 0 ${r.buckets.length * 20} 84`} className="h-28 w-full" role="img" aria-label="Created and completed per day">
@@ -218,38 +217,15 @@ function Overview({ r, period }: { r: ReturnType<typeof useRecap>; period: Perio
         </svg>
       </Card>
 
-      <Card className="divide-y divide-line/60">
-        <Row label="Attendance" value={r.attendance.pct === null ? 'None' : `${r.attendance.pct}%`} note={<Delta now={r.attendance.pct} before={r.prevAttendance.pct} unit="%" />} />
-        <Row label="Meetings attended" value={r.attendance.meetingsAttended} />
-        <Row label="Activities recorded" value={r.activities} />
-        <Row label="Completed before" value={r.prevTasks.completed} note={<Delta now={t.completed} before={r.prevTasks.completed} />} />
-      </Card>
-
-      {r.breakdown.length > 0 && (
-        <Card className="space-y-3 p-5">
-          <p className="text-[15px] font-semibold tracking-tight">What came in</p>
-          {r.breakdown.map((b) => (
-            <div key={b.kind}>
-              <div className="mb-1 flex justify-between text-[13px]"><span>{KIND_NAME[b.kind] ?? b.kind}</span><span className="text-sub">{b.count}</span></div>
-              <Bar pct={Math.round((b.count / r.breakdown[0].count) * 100)} tone="bg-ink/70" />
-            </div>
-          ))}
-        </Card>
-      )}
-
-      {empty && <p className="px-2 pb-2 text-center text-sm text-sub">Nothing here yet. Add tasks, mark attendance, or tap + to log something you did elsewhere.</p>}
-    </div>
-  )
-}
-
-function Row({ label, value, note }: { label: string; value: number | string; note?: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3 px-5 py-3.5">
-      <div>
-        <p className="text-[15px]">{label}</p>
-        {note && <div className="mt-0.5">{note}</div>}
+      <div className="flex items-center justify-between rounded-card border border-line bg-surface px-5 py-4 shadow-card">
+        <div>
+          <p className="text-[15px] font-medium">Attendance</p>
+          <p className="text-xs text-sub">{r.attendance.pct === null ? 'Nothing recorded yet' : `${r.attendance.present} present, ${r.attendance.absent} absent`}</p>
+        </div>
+        <p className="text-[22px] font-semibold tracking-tight">{r.attendance.pct === null ? '–' : `${r.attendance.pct}%`}</p>
       </div>
-      <p className="text-[17px] font-semibold tracking-tight">{value}</p>
+
+      {empty && <p className="px-2 pb-2 text-center text-sm text-sub">Nothing here yet. Add a reminder or task and your numbers will show up here.</p>}
     </div>
   )
 }
@@ -273,13 +249,13 @@ function AttendanceTab({ r, cat, period, anchor }: { r: ReturnType<typeof useRec
       <Card className="p-5">
         <div className="flex items-end justify-between">
           <div>
-            <p className="text-[13px] font-medium text-sub">Attendance</p>
-            <p className="mt-1 text-[40px] font-semibold leading-none tracking-tight">{a.pct === null ? 'None' : `${a.pct}%`}</p>
+            <p className="text-[13px] font-medium text-sub">You attended</p>
+            <p className="mt-1 text-[40px] font-semibold leading-none tracking-tight">{a.pct === null ? '–' : `${a.pct}%`}</p>
           </div>
           <Delta now={a.pct} before={r.prevAttendance.pct} unit="%" />
         </div>
         <div className="mt-4"><Bar pct={a.pct} tone="bg-success" /></div>
-        <p className="mt-2 text-xs text-sub">Present divided by present plus absent. Not counted is left out.</p>
+        <p className="mt-2 text-xs text-sub">Based on the classes and meetings you marked present or absent.</p>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           {(['present', 'absent', 'not_counted'] as const).map((s) => (
             <div key={s} className="rounded-xl bg-muted py-2.5">
@@ -290,7 +266,7 @@ function AttendanceTab({ r, cat, period, anchor }: { r: ReturnType<typeof useRec
         </div>
       </Card>
 
-      <Button variant="primary" icon={Plus} className="w-full" onClick={() => setEdit('new')}>Add attendance</Button>
+      <Button variant="primary" icon={Plus} className="w-full" onClick={() => setEdit('new')}>Record a class or meeting</Button>
 
       {rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-sub">No attendance recorded for this period.</p>
@@ -338,7 +314,7 @@ function AttendanceSheet({ row, defaultCat, onClose }: { row: AttendanceRow | nu
       <Sheet
         open
         onClose={onClose}
-        title={row ? 'Edit attendance' : 'Add attendance'}
+        title={row ? 'Edit attendance' : 'Record attendance'}
         footer={
           <div className="flex gap-2">
             {row && <Button variant="secondary" icon={Trash2} onClick={() => setDel(true)} aria-label="Delete" />}
@@ -387,14 +363,14 @@ function HistoryTab({ cat }: { cat: string }) {
     <div className="space-y-4">
       <div className="relative">
         <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sub" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search history" className={cx(inputCls, 'pl-10')} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your activity" className={cx(inputCls, 'pl-10')} />
       </div>
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar">
         <Chip active={type === 'all'} onClick={() => setType('all')}>All</Chip>
         {types.map((t) => <Chip key={t} active={type === t} onClick={() => setType(t)}>{HISTORY_LABEL[t]}</Chip>)}
       </div>
       {rows.length === 0 ? (
-        <p className="py-10 text-center text-sm text-sub">{history.length === 0 ? 'Your activity will be recorded here as it happens.' : 'No matches.'}</p>
+        <p className="py-10 text-center text-sm text-sub">{history.length === 0 ? 'Everything you add, finish or change will be listed here.' : 'No matches.'}</p>
       ) : (
         <Card className="divide-y divide-line/60">
           {rows.map((h) => (
@@ -423,7 +399,7 @@ function LogSheet({ open, onClose, defaultCat }: { open: boolean; onClose: () =>
     <Sheet
       open={open}
       onClose={close}
-      title="Log something you did"
+      title="Add something you finished"
       footer={<Button variant="primary" className="w-full" disabled={!title.trim()} onClick={() => { actions.logCompleted({ title: title.trim(), at: zonedToUtc(date, '12:00', tz).toISOString(), category_id: category }); close() }}>Save as completed</Button>}
     >
       <div className="space-y-4">

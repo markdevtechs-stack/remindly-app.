@@ -85,13 +85,13 @@ export default function HomePage() {
           </div>
         </Link>
         <Link to="/stats" className="tap block w-full shrink-0 snap-center p-4">
-          <p className="mb-3 text-[13px] font-medium text-sub">Your week in numbers</p>
+          <p className="mb-3 text-[13px] font-medium text-sub">This week so far</p>
           <div className="grid grid-cols-4 gap-1.5 text-center">
             {[
-              { v: glance.tasks.rate === null ? 'None' : `${glance.tasks.rate}%`, l: 'Productivity' },
+              { v: glance.tasks.rate === null ? '–' : `${glance.tasks.rate}%`, l: 'Done' },
               { v: String(glance.tasks.completed), l: 'Completed' },
-              { v: String(glance.tasks.remaining), l: 'Open' },
-              { v: glance.attendance.pct === null ? 'None' : `${glance.attendance.pct}%`, l: 'Attendance' },
+              { v: String(glance.tasks.remaining), l: 'To do' },
+              { v: glance.attendance.pct === null ? '–' : `${glance.attendance.pct}%`, l: 'Attendance' },
             ].map((m) => (
               <div key={m.l} className="flex flex-col items-center justify-center rounded-2xl bg-muted py-2.5" style={{ minHeight: 72 }}>
                 <span className="text-[18px] font-semibold leading-none tracking-tight">{m.v}</span>
