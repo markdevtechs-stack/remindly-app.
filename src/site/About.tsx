@@ -220,10 +220,10 @@ export default function AboutPage() {
           <div className="site-phone-in relative mx-auto mt-8 mb-8 w-[270px]" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 2, y: ((e.clientY - r.top) / r.height - 0.5) * 2 }) }} onPointerLeave={() => setTilt({ x: 0, y: 0 })} style={{ transform: `translateY(${py * -50}px) perspective(900px) rotateX(${py * 8 - tilt.y * 6}deg) rotateY(${tilt.x * 8}deg)`, transition: 'transform .25s ease-out' }}>
             <div aria-hidden className="absolute inset-x-6 -bottom-6 top-10 rounded-full bg-[#9db8ff]/50 blur-3xl" />
             {/* side buttons: action + volume on the left, power on the right */}
-            <i aria-hidden className="absolute -left-[2px] top-[86px] h-[14px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
-            <i aria-hidden className="absolute -left-[2px] top-[122px] h-[28px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
-            <i aria-hidden className="absolute -left-[2px] top-[158px] h-[28px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
-            <i aria-hidden className="absolute -right-[2px] top-[136px] h-[44px] w-[2px] rounded-r-full bg-[#3a3a3f]" />
+            <i aria-hidden className="absolute -left-[2px] top-[96px] h-[30px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
+            <i aria-hidden className="absolute -left-[2px] top-[148px] h-[54px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
+            <i aria-hidden className="absolute -left-[2px] top-[214px] h-[54px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
+            <i aria-hidden className="absolute -right-[2px] top-[172px] h-[96px] w-[2px] rounded-r-full bg-[#3a3a3f]" />
             {/* outer layer: the phone's metal frame. inner layer: the black border around the display */}
             <div className="relative rounded-[42px] bg-gradient-to-b from-[#55555b] via-[#2b2b30] to-[#4a4a50] p-[2px] shadow-2xl">
             <div className="relative overflow-hidden rounded-[40px] border-[4px] border-[#0b0b0d] bg-[#fbfbfb]">
