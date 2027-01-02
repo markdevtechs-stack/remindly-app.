@@ -217,7 +217,7 @@ export default function AboutPage() {
           </div>
 
           {/* phone */}
-          <div className="site-phone-in relative mx-auto mt-8 mb-8 w-[270px]" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 2, y: ((e.clientY - r.top) / r.height - 0.5) * 2 }) }} onPointerLeave={() => setTilt({ x: 0, y: 0 })} style={{ transform: `translateY(${py * -50}px) perspective(900px) rotateX(${py * 8 - tilt.y * 6}deg) rotateY(${tilt.x * 8}deg)`, transition: 'transform .25s ease-out' }}>
+          <div className="site-phone-in relative mx-auto mt-8 mb-8 w-[270px]" onPointerMove={(e) => { if (e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 2, y: ((e.clientY - r.top) / r.height - 0.5) * 2 }) }} onPointerLeave={() => setTilt({ x: 0, y: 0 })} style={{ transform: `translateY(${py * -50}px) perspective(1400px) rotateX(${-tilt.y * 2.5}deg) rotateY(${tilt.x * 4}deg)`, transition: 'transform .25s ease-out' }}>
             <div aria-hidden className="absolute inset-x-6 -bottom-6 top-10 rounded-full bg-[#9db8ff]/50 blur-3xl" />
             {/* side buttons: action + volume on the left, power on the right */}
             <i aria-hidden className="absolute -left-[2px] top-[96px] h-[30px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
