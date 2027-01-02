@@ -208,3 +208,26 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .nav-pop { animation: none; }
 }
+
+/* Bottom nav glass: hairline grey edge top and bottom, a touch firmer at the sides,
+   and a white inner rim that is strong top and bottom and hairline at the sides. */
+.nav-glass {
+  border-style: solid;
+  border-width: 0.5px 1px 0.5px 1px;
+  border-color: rgba(0, 0, 0, 0.14) rgba(0, 0, 0, 0.24) rgba(0, 0, 0, 0.14) rgba(0, 0, 0, 0.24);
+  box-shadow:
+    inset 0 2.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0.5px 0 0 rgba(255, 255, 255, 0.9),
+    inset -0.5px 0 0 rgba(255, 255, 255, 0.9),
+    0 8px 24px rgba(0, 0, 0, 0.07);
+}
+.dark .nav-glass {
+  border-color: rgba(255, 255, 255, 0.1) rgba(255, 255, 255, 0.2) rgba(255, 255, 255, 0.1) rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 2.5px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -2.5px 0 rgba(255, 255, 255, 0.12),
+    inset 0.5px 0 0 rgba(255, 255, 255, 0.1),
+    inset -0.5px 0 0 rgba(255, 255, 255, 0.1),
+    0 8px 24px rgba(0, 0, 0, 0.4);
+}
