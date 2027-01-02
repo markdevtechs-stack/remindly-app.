@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUp, Bell, Check, ExternalLink, Pencil, Pin, PinOff, Search, Sparkles, Trash2, Undo2 } from 'lucide-react'
+import { ArrowUp, Bell, Check, ExternalLink, Pencil, Pin, PinOff, Search, Sparkles, Trash2, Undo2, Ban } from 'lucide-react'
 import { useActions, useApp, useNow, usePro, useTz, useUi, useUnified } from '../state/app'
 import { Button, Confirm, Sheet, cx, inputCls } from './ui'
 import { ProNote } from './ProNote'
@@ -152,6 +152,18 @@ function ActionsSheet() {
               >
                 <Pencil size={18} />
                 Edit
+              </button>
+            )}
+            {personal && (
+              <button
+                className={rowCls}
+                onClick={() => {
+                  actions.setCancelled(ev.id, true)
+                  done('Cancelled. It stays in your history.')
+                }}
+              >
+                <Ban size={18} />
+                Cancel
               </button>
             )}
             {personal && (

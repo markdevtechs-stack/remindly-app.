@@ -33,7 +33,7 @@ export function planReminders(
   now: Date,
 ): ReminderPlan {
   const mine = existing.filter((r) => r.event_id === ev.id)
-  if (ev.deleted_at || ev.completed_at) {
+  if (ev.deleted_at || ev.completed_at || ev.cancelled_at) {
     return { upserts: [], removes: mine.filter((r) => r.status === 'scheduled').map((r) => r.id) }
   }
   const wanted = offsetsFor(ev, prefs)

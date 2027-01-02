@@ -9,7 +9,7 @@ export const supabase = isSupabaseConfigured
   ? createClient(url!, key!, { auth: { persistSession: true, autoRefreshToken: true } })
   : null
 
-export type TableName = 'events' | 'reminders' | 'notifications' | 'integrations' | 'preferences' | 'subscriptions' | 'activities'
+export type TableName = 'events' | 'reminders' | 'notifications' | 'integrations' | 'preferences' | 'subscriptions' | 'activities' | 'track_categories' | 'attendance' | 'history'
 
 export interface Remote {
   list(table: TableName): Promise<Record<string, unknown>[]>

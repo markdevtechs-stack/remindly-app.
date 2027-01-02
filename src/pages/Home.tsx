@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useRecap } from '../lib/useStats'
 import { AlertTriangle, Bell, Check, ClipboardCheck, ChevronRight, ExternalLink, FileText, Megaphone, MoreHorizontal, Pin, Plus, Search, Sparkles, Video } from 'lucide-react'
 import { useActions, useApp, useConflicts, useNow, useReminderMap, useTz, useUi, useUnified } from '../state/app'
 import { ASSISTANT_ENABLED } from '../lib/features'
@@ -54,24 +56,57 @@ export default function HomePage() {
     </>
   )
 
+  const glance = useRecap('week', null, 'all')
+  const [page, setPage] = useState(0)
   const weekCard = (
-  <Link to="/schedule" className="tap block rounded-card border border-line bg-surface p-4 shadow-card">
-    <p className="mb-3 text-[13px] font-medium text-sub">This week</p>
-    <div className="grid grid-cols-7 gap-1.5">
-      {Array.from({ length: 7 }, (_, i) => {
-        const key = addDays(today, i)
-        const has = events.some((e) => !e.completed_at && dayKey(e.starts_at, tz) === key)
-        return (
-          <div key={key} className={cx('flex flex-col items-center gap-1 rounded-full py-2', i === 0 && 'bg-ink text-bg')}>
-            <span className={cx('text-[10.5px] font-medium uppercase', i === 0 ? 'opacity-70' : 'text-sub')}>{fmtDayKey(key, { weekday: 'short' }).slice(0, 3)}</span>
-            <span className="text-[15px] font-semibold">{Number(key.slice(8, 10))}</span>
-            <span className={cx('size-1.5 rounded-full', has ? (i === 0 ? 'bg-bg' : 'bg-accent') : 'bg-transparent')} />
+    <div className="relative rounded-card border border-line bg-surface shadow-card">
+      <div
+        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-card"
+        onScroll={(e) => {
+          const el = e.currentTarget
+          const p = Math.round(el.scrollLeft / Math.max(1, el.clientWidth))
+          if (p !== page) setPage(p)
+        }}
+      >
+        <Link to="/schedule" className="tap block w-full shrink-0 snap-center p-4">
+          <p className="mb-3 text-[13px] font-medium text-sub">This week</p>
+          <div className="grid grid-cols-7 gap-1.5">
+            {Array.from({ length: 7 }, (_, i) => {
+              const key = addDays(today, i)
+              const has = events.some((e) => !e.completed_at && dayKey(e.starts_at, tz) === key)
+              return (
+                <div key={key} className={cx('flex flex-col items-center gap-1 rounded-full py-2', i === 0 && 'bg-ink text-bg')}>
+                  <span className={cx('text-[10.5px] font-medium uppercase', i === 0 ? 'opacity-70' : 'text-sub')}>{fmtDayKey(key, { weekday: 'short' }).slice(0, 3)}</span>
+                  <span className="text-[15px] font-semibold">{Number(key.slice(8, 10))}</span>
+                  <span className={cx('size-1.5 rounded-full', has ? (i === 0 ? 'bg-bg' : 'bg-accent') : 'bg-transparent')} />
+                </div>
+              )
+            })}
           </div>
-        )
-      })}
+        </Link>
+        <Link to="/stats" className="tap block w-full shrink-0 snap-center p-4">
+          <p className="mb-3 text-[13px] font-medium text-sub">Your week in numbers</p>
+          <div className="grid grid-cols-4 gap-1.5 text-center">
+            {[
+              { v: glance.tasks.rate === null ? 'None' : `${glance.tasks.rate}%`, l: 'Productivity' },
+              { v: String(glance.tasks.completed), l: 'Completed' },
+              { v: String(glance.tasks.remaining), l: 'Open' },
+              { v: glance.attendance.pct === null ? 'None' : `${glance.attendance.pct}%`, l: 'Attendance' },
+            ].map((m) => (
+              <div key={m.l} className="flex flex-col items-center justify-center rounded-2xl bg-muted py-2.5" style={{ minHeight: 72 }}>
+                <span className="text-[18px] font-semibold leading-none tracking-tight">{m.v}</span>
+                <span className="mt-1.5 text-[10.5px] font-medium text-sub">{m.l}</span>
+              </div>
+            ))}
+          </div>
+        </Link>
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-1.5 flex justify-center gap-1" aria-hidden>
+        {[0, 1].map((i) => (
+          <span key={i} className={cx('size-1 rounded-full transition-colors', page === i ? 'bg-ink/70' : 'bg-ink/20')} />
+        ))}
+      </div>
     </div>
-  </Link>
-
   )
 
   const appsCard = (

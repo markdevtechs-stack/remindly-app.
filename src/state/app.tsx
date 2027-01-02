@@ -16,6 +16,7 @@ export function StoreProvider({ user, children }: { user: User; children: ReactN
 
   useEffect(() => {
     void store.actions.refresh()
+    store.actions.ensureCategories()
     store.actions.tick()
     const id = window.setInterval(() => {
       store.actions.tick()
@@ -112,7 +113,7 @@ export function useNow(ms = 30000): Date {
 /** All visible events, duplicates collapsed, in chronological order. */
 export function useUnified(): UnifiedEvent[] {
   const events = useApp((s) => s.events)
-  return useMemo(() => dedupeEvents(events.filter((e) => !e.deleted_at)), [events])
+  return useMemo(() => dedupeEvents(events.filter((e) => !e.deleted_at && !e.cancelled_at)), [events])
 }
 
 /** Overlapping meetings and appointments. Only computed on Pro. */

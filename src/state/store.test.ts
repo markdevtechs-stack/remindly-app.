@@ -172,4 +172,35 @@ describe('store', () => {
     s.actions.reportSync('teams', { ok: false, error: 'Sign-in expired', authExpired: true })
     expect(s.getState().integrations[0]).toMatchObject({ status: 'permission_expired', error: 'Sign-in expired' })
   })
+
+  it('keeps a finished record when a repeating item advances, and logs history once', () => {
+    const s = createStore(user, null)
+    const ev = s.actions.saveEvent({ title: 'Vitamins', kind: 'task', starts_at: new Date(Date.now() + 3600_000).toISOString(), recurrence: 'daily' })
+    s.actions.setComplete(ev.id, true)
+    const st = s.getState()
+    expect(st.events).toHaveLength(2)
+    expect(st.events.filter((e) => e.completed_at && !e.recurrence)).toHaveLength(1)
+    expect(st.reminders).toHaveLength(1)
+    expect(st.history.filter((h) => h.type === 'created')).toHaveLength(1)
+    expect(st.history.filter((h) => h.type === 'completed')).toHaveLength(1)
+  })
+
+  it('cancelling removes reminders and keeps the item; attendance edits never duplicate', () => {
+    const s = createStore(user, null)
+    const ev = s.actions.saveEvent({ title: 'Quiz', kind: 'task', starts_at: soon() })
+    s.actions.setCancelled(ev.id, true)
+    expect(s.getState().events[0].cancelled_at).toBeTruthy()
+    expect(s.getState().reminders).toHaveLength(0)
+    const a = s.actions.saveAttendance({ title: 'Math', occurred_at: soon(), status: 'present', kind: 'class' })
+    s.actions.saveAttendance({ ...a, status: 'absent' })
+    expect(s.getState().attendance).toHaveLength(1)
+    expect(s.getState().attendance[0].status).toBe('absent')
+  })
+
+  it('creates the default categories once', () => {
+    const s = createStore(user, null)
+    s.actions.ensureCategories()
+    s.actions.ensureCategories()
+    expect(s.getState().categories.map((c) => c.name)).toEqual(['School', 'Work', 'Personal'])
+  })
 })

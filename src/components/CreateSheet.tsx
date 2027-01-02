@@ -24,6 +24,7 @@ interface Form {
   notes: string
   important: boolean
   recurrence: Recurrence | null
+  categoryId: string | null
 }
 
 export function CreateSheet() {
@@ -37,6 +38,7 @@ function Inner({ open, onClose, toast }: { open: boolean; onClose: () => void; t
   const tz = useTz()
   const prefs = useApp((s) => s.prefs)
   const actions = useActions()
+  const categories = useApp((s) => s.categories).filter((c) => !c.archived_at)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const init = useMemo<Form>(() => {
@@ -55,6 +57,7 @@ function Inner({ open, onClose, toast }: { open: boolean; onClose: () => void; t
       notes: src?.notes ?? '',
       important: src?.important ?? false,
       recurrence: (src?.recurrence as Recurrence | null | undefined) ?? null,
+      categoryId: (src as { category_id?: string | null } | undefined)?.category_id ?? null,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -129,6 +132,7 @@ function Inner({ open, onClose, toast }: { open: boolean; onClose: () => void; t
       notes: f.notes.trim() || null,
       important: f.important,
       recurrence: f.recurrence,
+      category_id: f.categoryId,
       reminder_offsets: f.offsets,
       completed_at: edit && edit.starts_at !== startsAt.toISOString() ? null : edit?.completed_at ?? null,
     })
@@ -217,6 +221,16 @@ function Inner({ open, onClose, toast }: { open: boolean; onClose: () => void; t
                   </button>
                 ))}
               </div>
+              {categories.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {categories.map((c) => (
+                    <button key={c.id} onClick={() => set('categoryId', f.categoryId === c.id ? null : c.id)} className={cx('tap inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium', f.categoryId === c.id ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-sub hover:bg-muted')}>
+                      <span className="size-2 rounded-full" style={{ background: c.color }} />
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              )}
               {!edit && (
                 <Field label="Title">
                   <input value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="What do you need to remember?" className={inputCls} />
