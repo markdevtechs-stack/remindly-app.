@@ -76,6 +76,9 @@ export interface StatItem {
   completedAt: number | null
   cancelledAt: number | null
   isAssignment: boolean
+  provider: ProviderId
+  /** the class or course for app items, when the app says */
+  context: string | null
 }
 
 const TASK_KINDS = new Set(['task', 'deadline', 'reminder'])
@@ -106,6 +109,8 @@ export function buildItems(events: EventRow[], activities: ActivityRow[], catego
       completedAt: ms(e.completed_at),
       cancelledAt: ms(e.cancelled_at),
       isAssignment: false,
+      provider: e.provider,
+      context: null,
     })
   }
   // when an app item was finished comes from the log, because its row is touched by reading and saving too
@@ -133,6 +138,8 @@ export function buildItems(events: EventRow[], activities: ActivityRow[], catego
       completedAt,
       cancelledAt: a.change === 'cancelled' ? new Date(a.updated_at).getTime() : null,
       isAssignment: a.type === 'assignment',
+      provider: a.provider,
+      context: a.context ?? null,
     })
   }
   return out
@@ -268,3 +275,46 @@ export function recap(params: { items: StatItem[]; attendance: AttendanceRow[]; 
 }
 
 export const keyOf = (now: Date, tz: string) => dayKey(now, tz)
+
+/* ------------------------------ calendar ------------------------------ */
+
+export type DayState = 'green' | 'yellow' | 'red' | 'pending'
+export type ItemState = 'done' | 'late' | 'missed' | 'pending'
+export interface DayItem extends StatItem { state: ItemState }
+export interface DayInfo { key: string; items: DayItem[]; state: DayState; done: number; late: number; missed: number; pending: number }
+
+/** Where an item stands on its due day: done on time, done late, missed, or still ahead. */
+export function itemState(i: StatItem, asOf: number, tz: string): ItemState {
+  const key = dayKey(new Date(i.dueAt ?? i.receivedAt), tz)
+  const dayEnd = zonedToUtc(addDays(key, 1), '00:00', tz).getTime()
+  if (i.completedAt !== null) return i.completedAt < dayEnd ? 'done' : 'late'
+  return dayEnd <= asOf ? 'missed' : 'pending'
+}
+
+/**
+ * One entry per day that has something due.
+ * green: everything done on time. red: most of it late or missed. yellow: anything in between.
+ * A day with nothing finished or missed yet (today or ahead) stays grey.
+ */
+export function monthDays(items: StatItem[], monthStartKey: string, tz: string, asOf: number): Map<string, DayInfo> {
+  const [y, m] = keyParts(monthStartKey)
+  const prefix = `${y}-${String(m).padStart(2, '0')}-`
+  const out = new Map<string, DayInfo>()
+  for (const i of items) {
+    if (i.cancelledAt !== null) continue
+    const key = dayKey(new Date(i.dueAt ?? i.receivedAt), tz)
+    if (!key.startsWith(prefix)) continue
+    const state = itemState(i, asOf, tz)
+    const d = out.get(key) ?? { key, items: [], state: 'pending' as DayState, done: 0, late: 0, missed: 0, pending: 0 }
+    d.items.push({ ...i, state })
+    d[state] += 1
+    out.set(key, d)
+  }
+  for (const d of out.values()) {
+    const total = d.items.length
+    const bad = d.late + d.missed
+    d.state = d.pending === total ? 'pending' : bad * 2 > total ? 'red' : d.done === total ? 'green' : 'yellow'
+    d.items.sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
+  }
+  return out
+}

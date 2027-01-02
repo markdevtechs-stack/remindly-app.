@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActivityRow, AttendanceRow, CategoryRow, EventRow, HistoryRow } from '../types'
-import { attendanceStats, buildItems, buckets, prevStartKey, rangeFor, recap, taskStats } from './stats'
+import { attendanceStats, buildItems, buckets, monthDays, prevStartKey, rangeFor, recap, taskStats } from './stats'
 
 const TZ = 'Asia/Manila'
 const day = (d: string, t = '12:00') => new Date(`${d}T${t}:00+08:00`).toISOString() // a Manila wall-clock time
@@ -103,5 +103,26 @@ describe('recap', () => {
     expect(r.buckets).toHaveLength(7)
     expect(r.buckets.reduce((s, b) => s + b.completed, 0)).toBe(1)
     expect(buckets(items, 'year', rangeFor('year', '2027-05-01', TZ), TZ)).toHaveLength(12)
+  })
+})
+
+describe('calendar', () => {
+  const month = '2027-01-01'
+  const days = (evs: EventRow[]) => monthDays(buildItems(evs, [], cats, []), month, TZ, NOW)
+  it('green when everything was done on time, yellow for a mix, red when most was late or missed', () => {
+    const d = days([
+      ev({ starts_at: day('2027-01-04'), completed_at: day('2027-01-04') }),
+      ev({ starts_at: day('2027-01-05'), completed_at: day('2027-01-05') }), ev({ starts_at: day('2027-01-05') }),
+      ev({ starts_at: day('2027-01-06'), completed_at: day('2027-01-07') }), ev({ starts_at: day('2027-01-06') }),
+    ])
+    expect(d.get('2027-01-04')?.state).toBe('green')
+    expect(d.get('2027-01-05')?.state).toBe('yellow') // one done, one missed: exactly half is not "mostly"
+    expect(d.get('2027-01-06')?.state).toBe('red') // one late, one missed
+  })
+  it('today and later days with nothing finished stay grey, and cancelled items never count', () => {
+    const d = days([ev({ starts_at: day('2027-01-08', '20:00') }), ev({ starts_at: day('2027-01-20') }), ev({ starts_at: day('2027-01-04'), cancelled_at: day('2027-01-04') })])
+    expect(d.get('2027-01-08')?.state).toBe('pending')
+    expect(d.get('2027-01-20')?.state).toBe('pending')
+    expect(d.has('2027-01-04')).toBe(false)
   })
 })

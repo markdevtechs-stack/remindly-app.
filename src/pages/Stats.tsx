@@ -4,13 +4,13 @@ import { Check, ChevronDown, Lock, ChevronLeft, ChevronRight, Minus, Pencil, Plu
 import { useActions, useApp, useNow, usePro, useTz } from '../state/app'
 import { Button, Card, CircleBtn, Confirm, Field, PageHeader, Segmented, Sheet, cx, inputCls } from '../components/ui'
 import { useRecap } from '../lib/useStats'
-import { buildItems, inCategory, nextStartKey, prevStartKey, periodStartKey, type Period } from '../lib/stats'
-import { dayKey, fmtDateShort, fmtTime, timeOfDay, zonedToUtc } from '../lib/time'
+import { buildItems, inCategory, monthDays, nextStartKey, prevStartKey, periodStartKey, type Period } from '../lib/stats'
+import { dayKey, fmtDateShort, weekdayOfKey, fmtTime, timeOfDay, zonedToUtc } from '../lib/time'
 import { ATTENDANCE_KIND_LABEL, ATTENDANCE_LABEL, HISTORY_LABEL } from '../types'
 import type { AttendanceKind, AttendanceRow, AttendanceStatus, CategoryRow, HistoryType } from '../types'
 import { PROVIDERS } from '../lib/providers'
 
-type Tab = 'overview' | 'attendance' | 'history'
+type Tab = 'overview' | 'calendar' | 'attendance' | 'history'
 const PERIODS: { value: Period; label: string }[] = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
@@ -68,7 +68,7 @@ export default function StatsPage() {
         <ViewMenu pro={pro} onLocked={upgrade} tab={tab} setTab={setTab} period={period} setPeriod={(p) => { setPeriod(p); setAnchor(null) }} />
       </div>
 
-      {tab !== 'history' && (
+      {(tab === 'overview' || tab === 'attendance') && (
         <div className="flex items-center justify-between">
           <button aria-label="Previous" onClick={() => go(-1)} className="tap grid size-9 place-items-center rounded-full hover:bg-muted"><ChevronLeft size={19} /></button>
           <button onClick={() => setAnchor(null)} className="tap whitespace-nowrap text-center text-[14px] font-semibold tracking-tight">{r.range.label}</button>
@@ -89,6 +89,7 @@ export default function StatsPage() {
       </div>}
 
       {tab === 'overview' && <Overview r={r} period={period} pro={pro} onUpgrade={upgrade} finished={finished} />}
+      {tab === 'calendar' && <CalendarTab pro={pro} onUpgrade={upgrade} cat={pro ? cat : 'all'} />}
       {tab === 'attendance' && <AttendanceTab r={r} cat={pro ? cat : 'all'} period={period} anchor={anchor} pro={pro} />}
       {tab === 'history' && <HistoryTab cat={cat} />}
 
@@ -100,7 +101,7 @@ export default function StatsPage() {
 
 function ViewMenu({ pro, onLocked, tab, setTab, period, setPeriod }: { pro: boolean; onLocked: () => void; tab: Tab; setTab: (t: Tab) => void; period: Period; setPeriod: (p: Period) => void }) {
   const [open, setOpen] = useState(false)
-  const tabs: { value: Tab; label: string }[] = [{ value: 'overview', label: 'Overview' }, { value: 'attendance', label: 'Attendance' }, { value: 'history', label: 'Activity log' }]
+  const tabs: { value: Tab; label: string }[] = [{ value: 'overview', label: 'Overview' }, { value: 'calendar', label: 'Calendar' }, { value: 'attendance', label: 'Attendance' }, { value: 'history', label: 'Activity log' }]
   const item = (on: boolean, label: string, click: () => void, locked = false) => (
     <button key={label} role="option" aria-selected={on} onClick={locked ? () => { setOpen(false); onLocked() } : click} className={cx('tap flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[14px]', on ? 'bg-muted font-semibold' : 'hover:bg-muted/60')}>
       {label}
@@ -112,14 +113,14 @@ function ViewMenu({ pro, onLocked, tab, setTab, period, setPeriod }: { pro: bool
       {open && <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />}
       <button onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} className="tap relative z-40 inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface pl-4 pr-3 text-[14px] font-semibold tracking-tight shadow-card">
         {tabs.find((t) => t.value === tab)?.label}
-        {tab !== 'history' && <span className="font-medium text-sub">{PERIODS.find((p) => p.value === period)?.label}</span>}
+        {(tab === 'overview' || tab === 'attendance') && <span className="font-medium text-sub">{PERIODS.find((p) => p.value === period)?.label}</span>}
         <ChevronDown size={16} className={cx('text-sub transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
         <div role="listbox" className="anim-fade absolute left-0 top-12 z-40 w-[220px] rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
           <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-sub">Show</p>
-          {tabs.map((t) => item(t.value === tab, t.label, () => setTab(t.value), t.value === 'history' && !pro))}
-          {tab !== 'history' && (
+          {tabs.map((t) => item(t.value === tab, t.label, () => { setTab(t.value); if (t.value === 'calendar' || t.value === 'history') setOpen(false) }, t.value === 'history' && !pro))}
+          {(tab === 'overview' || tab === 'attendance') && (
             <>
               <div className="mx-2 my-1.5 h-px bg-line" />
               <p className="px-3 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wide text-sub">Period</p>
@@ -244,6 +245,132 @@ function Overview({ r, period, pro, onUpgrade, finished }: { r: ReturnType<typeo
 
       {empty && <p className="text-center text-sm text-sub">Add a reminder or task and your numbers will show up here.</p>}
     </div>
+  )
+}
+
+/* ------------------------------ calendar ------------------------------ */
+
+const STATE_LABEL = { done: 'Done', late: 'Done late', missed: 'Missed', pending: 'Upcoming' } as const
+const TYPE_LABEL: Record<string, string> = { task: 'Task', deadline: 'Deadline', reminder: 'Reminder', assignment: 'Assignment' }
+
+function CalendarTab({ pro, onUpgrade, cat }: { pro: boolean; onUpgrade: () => void; cat: string }) {
+  const tz = useTz()
+  const now = useNow(60000)
+  const events = useApp((st) => st.events)
+  const activities = useApp((st) => st.activities)
+  const categories = useApp((st) => st.categories)
+  const history = useApp((st) => st.history)
+  const todayKey = dayKey(now, tz)
+  const [month, setMonth] = useState(periodStartKey('month', todayKey))
+  const [openDay, setOpenDay] = useState<string | null>(null)
+  const items = useMemo(() => inCategory(buildItems(events, activities, categories, history), cat), [events, activities, categories, history, cat])
+  const days = useMemo(() => monthDays(items, month, tz, now.getTime()), [items, month, tz, now])
+  const [y, m] = month.split('-').map(Number)
+  const total = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const lead = (weekdayOfKey(month) + 6) % 7
+  const label = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const isCurrent = month === periodStartKey('month', todayKey)
+  const sel = openDay ? days.get(openDay) : undefined
+
+  let done = 0, all = 0
+  days.forEach((d) => { done += d.done; all += d.items.length - d.pending })
+  const pct = all ? Math.round((done / all) * 100) : null
+  const DOT: Record<string, string> = { green: 'bg-[#1f9d6b]', yellow: 'bg-[#e6a23c]', red: 'bg-[#dc5a5a]', pending: 'bg-ink/20' }
+  const TINT: Record<string, string> = { green: 'bg-[#1f9d6b]/10', yellow: 'bg-[#e6a23c]/12', red: 'bg-[#dc5a5a]/10', pending: 'bg-muted' }
+
+  return (
+    <div className="space-y-7 pt-2">
+      <div className="flex items-end justify-between px-1">
+        <div>
+          <p className="text-[13px] text-sub">{label}</p>
+          <p className="mt-1 text-[44px] font-light leading-none tracking-tight">{pct === null ? '–' : pct}<span className="text-[20px] text-sub">{pct === null ? '' : '%'}</span></p>
+          <p className="mt-2 text-[13px] text-sub">{all ? `${done} of ${all} finished` : 'Nothing due this month'}</p>
+        </div>
+        <div className="flex items-center gap-1">
+          <button aria-label="Previous month" onClick={() => (pro ? setMonth(prevStartKey('month', month)) : onUpgrade())} className="tap grid size-9 place-items-center rounded-full text-sub hover:bg-muted"><ChevronLeft size={18} /></button>
+          <button aria-label="Next month" disabled={!pro || isCurrent} onClick={() => setMonth(nextStartKey('month', month))} className="tap grid size-9 place-items-center rounded-full text-sub hover:bg-muted disabled:opacity-25"><ChevronRight size={18} /></button>
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-2 grid grid-cols-7 text-center text-[11px] font-medium uppercase tracking-wider text-sub/70">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
+        <div className="grid grid-cols-7 gap-1">
+          {Array.from({ length: lead }, (_, i) => <span key={'b' + i} />)}
+          {Array.from({ length: total }, (_, i) => {
+            const key = `${month.slice(0, 8)}${String(i + 1).padStart(2, '0')}`
+            const d = days.get(key)
+            const today = key === todayKey
+            return (
+              <button key={key} onClick={() => (d ? (pro ? setOpenDay(key) : onUpgrade()) : undefined)} disabled={!d && !pro} aria-label={`${key}${d ? ', ' + d.items.length + ' items' : ''}`}
+                className={cx('tap relative flex aspect-square flex-col items-center justify-center rounded-2xl text-[14px] transition-colors', d ? TINT[d.state] : '', today ? 'font-semibold text-ink' : d ? 'text-ink' : 'text-ink/70')}>
+                <span className={cx(today && 'grid size-7 place-items-center rounded-full bg-ink text-bg')}>{i + 1}</span>
+                {d && !today && <i className={cx('absolute bottom-1.5 size-1 rounded-full', DOT[d.state])} />}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-[12px] text-sub">
+        {[['green', 'All done'], ['yellow', 'Half'], ['red', 'Late or missed'], ['pending', 'Upcoming']].map(([k, l]) => (
+          <span key={k} className="inline-flex items-center gap-1.5"><i className={cx('size-1.5 rounded-full', DOT[k])} />{l}</span>
+        ))}
+      </div>
+      {!pro && (
+        <button onClick={onUpgrade} className="tap flex w-full items-center justify-between rounded-2xl bg-muted px-4 py-3.5 text-[13px] font-medium">
+          <span className="inline-flex items-center gap-2"><Lock size={14} />Tap a day, edit and browse months</span>
+          <span className="text-accent">Pro</span>
+        </button>
+      )}
+      {sel && <DaySheet key={sel.key} day={sel} onClose={() => setOpenDay(null)} />}
+    </div>
+  )
+}
+
+function DaySheet({ day, onClose }: { day: ReturnType<typeof monthDays> extends Map<string, infer V> ? V : never; onClose: () => void }) {
+  const actions = useActions()
+  const categories = useApp((st) => st.categories).filter((c) => !c.archived_at)
+  const events = useApp((st) => st.events)
+  const [editing, setEditing] = useState<string | null>(null)
+  const title = new Date(`${day.key}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+  const subject = (i: (typeof day.items)[number]) => i.context ?? categories.find((c) => c.id === i.categoryId)?.name ?? (i.provider !== 'personal' ? PROVIDERS[i.provider].name : null)
+  return (
+    <Sheet open onClose={onClose} title={title}>
+      <div className="space-y-1">
+        <p className="pb-2 text-[13px] text-sub">{day.done} done{day.late ? `, ${day.late} late` : ''}{day.missed ? `, ${day.missed} missed` : ''}{day.pending ? `, ${day.pending} upcoming` : ''}</p>
+        <div className="divide-y divide-line">
+          {day.items.map((i) => {
+            const ev = i.source === 'personal' ? events.find((e) => e.id === i.id) : undefined
+            const tone = i.state === 'done' ? 'bg-[#1f9d6b]' : i.state === 'late' ? 'bg-[#e6a23c]' : i.state === 'missed' ? 'bg-[#dc5a5a]' : 'bg-ink/20'
+            return (
+              <div key={i.id} className="py-3.5">
+                <div className="flex items-center gap-3">
+                  {ev ? (
+                    <button aria-label={i.completedAt ? 'Mark as not done' : 'Mark as done'} onClick={() => actions.setComplete(ev.id, !ev.completed_at)} className={cx('tap grid size-6 shrink-0 place-items-center rounded-full border-2', ev.completed_at ? 'border-[#1f9d6b] bg-[#1f9d6b] text-white' : 'border-line')}>
+                      {ev.completed_at && <Check size={13} strokeWidth={3} />}
+                    </button>
+                  ) : (
+                    <i className={cx('ml-1 size-3 shrink-0 rounded-full', tone)} />
+                  )}
+                  <button disabled={!ev} onClick={() => setEditing(editing === i.id ? null : i.id)} className="min-w-0 flex-1 text-left">
+                    <p className={cx('truncate text-[15px] font-medium', i.completedAt !== null && 'text-sub line-through')}>{i.title}</p>
+                    <p className="truncate text-xs text-sub">{TYPE_LABEL[i.kind] ?? i.kind}{subject(i) ? ` · ${subject(i)}` : ''} · {STATE_LABEL[i.state]}</p>
+                  </button>
+                  {ev && <Pencil size={14} className="shrink-0 text-sub" />}
+                </div>
+                {ev && editing === i.id && (
+                  <div className="mt-3 flex flex-wrap gap-1.5 pl-9">
+                    <Chip active={!ev.category_id} onClick={() => actions.saveEvent({ ...ev, category_id: null })}>No subject</Chip>
+                    {categories.map((c) => <Chip key={c.id} active={ev.category_id === c.id} onClick={() => actions.saveEvent({ ...ev, category_id: c.id })}><span className="size-2 rounded-full" style={{ background: c.color }} />{c.name}</Chip>)}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        {day.items.some((i) => i.source === 'app') && <p className="pt-3 text-xs text-sub">Items from your apps are read only here. Change them in their own app.</p>}
+      </div>
+    </Sheet>
   )
 }
 

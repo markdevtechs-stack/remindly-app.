@@ -374,3 +374,15 @@ body {
 @keyframes login-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 .login-float { animation: login-float 6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .login-float { animation: none; } }
+
+/* No scrollbar line on the right edge. Scrolling still works. */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}

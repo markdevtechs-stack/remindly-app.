@@ -83,3 +83,6 @@ img { -webkit-user-drag: none; }
 @property --a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 @keyframes spin-a { to { --a: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .cta-orb, .cta-icon, .cta-card::before { animation: none; } }
+
+html { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
