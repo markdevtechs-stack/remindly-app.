@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, CalendarCheck, Eye, EyeOff, HardDrive, Lock, Mail, ShieldCheck, User } from 'lucide-react'
 import { useAuth } from '../state/auth'
 import { logoFor } from '../lib/providers'
@@ -36,8 +36,20 @@ export default function LoginPage() {
     else if (err) setMsg({ text: err, ok: false })
   }
 
+  // The sign-in screen is always light and never scrolls, whatever the app theme is.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]')
+    const prev = meta?.getAttribute('content') ?? null
+    meta?.setAttribute('content', '#f7f9fc')
+    document.documentElement.classList.add('login-lock')
+    return () => {
+      document.documentElement.classList.remove('login-lock')
+      if (prev) meta?.setAttribute('content', prev)
+    }
+  }, [])
+
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-[#f7f9fc]">
+    <div className="login-light fixed inset-0 overflow-hidden bg-[#f7f9fc]">
       {/* soft ambient light */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute -left-24 top-[-80px] size-[340px] rounded-full bg-[#cfe0ff]/70 blur-3xl" />
@@ -45,7 +57,7 @@ export default function LoginPage() {
         <div className="absolute -bottom-32 left-10 size-[340px] rounded-full bg-[#d6f3e6]/70 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[420px] flex-col px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),28px)]">
+      <div className="relative mx-auto flex h-full w-full max-w-[420px] flex-col max-[720px]:justify-center px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),28px)]">
         {/* brand */}
         <div className="anim-fade pt-6 text-center">
           <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-white shadow-[0_8px_24px_rgba(37,99,235,0.22)]">
@@ -56,7 +68,8 @@ export default function LoginPage() {
         </div>
 
         {/* floating preview cards */}
-        <div aria-hidden className="relative mx-auto my-6 h-[176px] w-full max-w-[340px]">
+        <div className="flex min-h-0 flex-1 items-center overflow-hidden py-3 max-[720px]:hidden">
+        <div aria-hidden className="relative mx-auto h-[176px] w-full max-w-[340px] shrink-0">
           {SHOWCASE.map((c, i) => {
             const logo = logoFor(c.id)
             const pos = ['left-0 top-0 -rotate-2', 'right-0 top-[58px] rotate-1', 'left-4 top-[116px] -rotate-1'][i]
@@ -72,6 +85,7 @@ export default function LoginPage() {
               </div>
             )
           })}
+        </div>
         </div>
 
         {/* form card */}

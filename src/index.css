@@ -251,3 +251,26 @@ input[type='time']::-webkit-date-and-time-value {
   text-align: left;
   min-height: 1.25em;
 }
+
+/* Sign-in screen: always light, no scrolling, background fills the whole screen. */
+.login-light {
+  --bg: #fbfbfb;
+  --surface: #ffffff;
+  --text: #0d0d0d;
+  --sub: #6e6e73;
+  --muted: #f1f1f2;
+  --accent: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.09);
+  --success: #1f9d6b;
+  --warning: #e6a23c;
+  --error: #dc5a5a;
+  --border: #e8e8ea;
+  color: var(--text);
+  color-scheme: light;
+}
+html.login-lock,
+html.login-lock body {
+  background: #f7f9fc;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
