@@ -3,7 +3,7 @@ import { AlertTriangle, ChevronDown } from 'lucide-react'
 import type { Kind, Recurrence } from '../types'
 import { RECURRENCE_LABEL } from '../lib/recurrence'
 import { KIND_LABEL } from '../types'
-import { useActions, useApp, useTz, useUi } from '../state/app'
+import { useActions, useApp, usePro, useTz, useUi } from '../state/app'
 import { parseQuick } from '../lib/parser'
 import { offsetsFor } from '../lib/reminders'
 import { addDays, dayKey, fmtDayKey, fmtTimeKey, OFFSET_CHOICES, offsetLabel, timeOfDay, zonedToUtc } from '../lib/time'
@@ -38,7 +38,8 @@ function Inner({ open, onClose, toast }: { open: boolean; onClose: () => void; t
   const tz = useTz()
   const prefs = useApp((s) => s.prefs)
   const actions = useActions()
-  const categories = useApp((s) => s.categories).filter((c) => !c.archived_at)
+  const proPlan = usePro()
+  const categories = useApp((s) => s.categories).filter((c) => !c.archived_at && proPlan)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const init = useMemo<Form>(() => {

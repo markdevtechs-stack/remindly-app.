@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Pencil, Plus, Search, Settings2, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
-import { useActions, useApp, useNow, useTz } from '../state/app'
+import { Link, useNavigate } from 'react-router-dom'
+import { Check, ChevronDown, Lock, ChevronLeft, ChevronRight, Minus, Pencil, Plus, Search, Settings2, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
+import { useActions, useApp, useNow, usePro, useTz } from '../state/app'
 import { Button, Card, CircleBtn, Confirm, Field, PageHeader, Segmented, Sheet, cx, inputCls } from '../components/ui'
 import { useRecap } from '../lib/useStats'
-import { nextStartKey, prevStartKey, periodStartKey, type Period } from '../lib/stats'
+import { buildItems, inCategory, nextStartKey, prevStartKey, periodStartKey, type Period } from '../lib/stats'
 import { dayKey, fmtDateShort, fmtTime, timeOfDay, zonedToUtc } from '../lib/time'
 import { ATTENDANCE_KIND_LABEL, ATTENDANCE_LABEL, HISTORY_LABEL } from '../types'
 import type { AttendanceKind, AttendanceRow, AttendanceStatus, CategoryRow, HistoryType } from '../types'
@@ -29,14 +29,25 @@ export default function StatsPage() {
   const [manage, setManage] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
   const categories = useApp((s) => s.categories).filter((c) => !c.archived_at)
-  const r = useRecap(period, anchor, cat)
+  const pro = usePro()
+  const navigate = useNavigate()
+  const upgrade = () => navigate('/plan')
+  const r = useRecap(period, anchor, pro ? cat : 'all')
+  const events = useApp((st) => st.events)
+  const activities = useApp((st) => st.activities)
+  const allCats = useApp((st) => st.categories)
+  const allHistory = useApp((st) => st.history)
+  const finished = useMemo(
+    () => inCategory(buildItems(events, activities, allCats, allHistory), pro ? cat : 'all').filter((i) => i.completedAt !== null && i.completedAt >= r.range.start && i.completedAt < r.range.end).sort((a, b) => b.completedAt! - a.completedAt!),
+    [events, activities, allCats, allHistory, pro, cat, r.range],
+  )
 
   const startKey = r.range.startKey
   const isCurrent = startKey === periodStartKey(period, dayKey(now, tz))
-  const go = (dir: -1 | 1) => setAnchor(dir < 0 ? prevStartKey(period, startKey) : nextStartKey(period, startKey))
+  const go = (dir: -1 | 1) => dir < 0 && !pro ? upgrade() : setAnchor(dir < 0 ? prevStartKey(period, startKey) : nextStartKey(period, startKey))
 
   return (
-    <div className="space-y-5 lg:max-w-2xl">
+    <div className="space-y-4 lg:max-w-2xl">
       <PageHeader
         title="Statistics"
         left={
@@ -47,14 +58,14 @@ export default function StatsPage() {
           </Link>
         }
         right={
-          <CircleBtn aria-label="Log an activity" onClick={() => setLogOpen(true)}>
+          <CircleBtn aria-label="Add something you finished" onClick={() => (pro ? setLogOpen(true) : upgrade())}>
             <Plus size={20} />
           </CircleBtn>
         }
       />
 
       <div className="flex items-center gap-2">
-        <ViewMenu tab={tab} setTab={setTab} period={period} setPeriod={(p) => { setPeriod(p); setAnchor(null) }} />
+        <ViewMenu pro={pro} onLocked={upgrade} tab={tab} setTab={setTab} period={period} setPeriod={(p) => { setPeriod(p); setAnchor(null) }} />
       </div>
 
       {tab !== 'history' && (
@@ -66,7 +77,7 @@ export default function StatsPage() {
       )}
 
 
-      <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar">
+      {pro && <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar">
         <Chip active={cat === 'all'} onClick={() => setCat('all')}>All</Chip>
         {categories.map((c) => (
           <Chip key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}>
@@ -74,11 +85,11 @@ export default function StatsPage() {
             {c.name}
           </Chip>
         ))}
-        <button aria-label="Manage categories" onClick={() => setManage(true)} className="tap grid size-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-sub"><Settings2 size={15} /></button>
-      </div>
+        <button aria-label="Manage categories" onClick={() => setManage(true)} className="tap grid size-7 shrink-0 place-items-center rounded-full text-sub"><Settings2 size={15} /></button>
+      </div>}
 
-      {tab === 'overview' && <Overview r={r} period={period} />}
-      {tab === 'attendance' && <AttendanceTab r={r} cat={cat} period={period} anchor={anchor} />}
+      {tab === 'overview' && <Overview r={r} period={period} pro={pro} onUpgrade={upgrade} finished={finished} />}
+      {tab === 'attendance' && <AttendanceTab r={r} cat={pro ? cat : 'all'} period={period} anchor={anchor} pro={pro} />}
       {tab === 'history' && <HistoryTab cat={cat} />}
 
       <LogSheet open={logOpen} onClose={() => setLogOpen(false)} defaultCat={cat === 'all' ? null : cat} />
@@ -87,13 +98,13 @@ export default function StatsPage() {
   )
 }
 
-function ViewMenu({ tab, setTab, period, setPeriod }: { tab: Tab; setTab: (t: Tab) => void; period: Period; setPeriod: (p: Period) => void }) {
+function ViewMenu({ pro, onLocked, tab, setTab, period, setPeriod }: { pro: boolean; onLocked: () => void; tab: Tab; setTab: (t: Tab) => void; period: Period; setPeriod: (p: Period) => void }) {
   const [open, setOpen] = useState(false)
   const tabs: { value: Tab; label: string }[] = [{ value: 'overview', label: 'Overview' }, { value: 'attendance', label: 'Attendance' }, { value: 'history', label: 'Activity log' }]
-  const item = (on: boolean, label: string, click: () => void) => (
-    <button key={label} role="option" aria-selected={on} onClick={click} className={cx('tap flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[14px]', on ? 'bg-muted font-semibold' : 'hover:bg-muted/60')}>
+  const item = (on: boolean, label: string, click: () => void, locked = false) => (
+    <button key={label} role="option" aria-selected={on} onClick={locked ? () => { setOpen(false); onLocked() } : click} className={cx('tap flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[14px]', on ? 'bg-muted font-semibold' : 'hover:bg-muted/60')}>
       {label}
-      {on && <Check size={15} />}
+      {locked ? <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-sub"><Lock size={10} />Pro</span> : on && <Check size={15} />}
     </button>
   )
   return (
@@ -107,12 +118,12 @@ function ViewMenu({ tab, setTab, period, setPeriod }: { tab: Tab; setTab: (t: Ta
       {open && (
         <div role="listbox" className="anim-fade absolute left-0 top-12 z-40 w-[220px] rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
           <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-sub">Show</p>
-          {tabs.map((t) => item(t.value === tab, t.label, () => setTab(t.value)))}
+          {tabs.map((t) => item(t.value === tab, t.label, () => setTab(t.value), t.value === 'history' && !pro))}
           {tab !== 'history' && (
             <>
               <div className="mx-2 my-1.5 h-px bg-line" />
               <p className="px-3 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wide text-sub">Period</p>
-              {PERIODS.map((p) => item(p.value === period, p.label, () => setPeriod(p.value)))}
+              {PERIODS.map((p) => item(p.value === period, p.label, () => setPeriod(p.value), !pro && (p.value === 'month' || p.value === 'year')))}
             </>
           )}
         </div>
@@ -123,7 +134,7 @@ function ViewMenu({ tab, setTab, period, setPeriod }: { tab: Tab; setTab: (t: Ta
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={cx('tap inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium', active ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-sub hover:bg-muted')}>
+    <button onClick={onClick} className={cx('tap inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium', active ? 'border-ink bg-ink text-bg' : 'border-transparent bg-muted/70 text-sub hover:bg-muted')}>
       {children}
     </button>
   )
@@ -142,25 +153,6 @@ function Delta({ now, before, unit = '', invert = false, dark = false }: { now: 
   )
 }
 
-function Ring({ pct }: { pct: number | null }) {
-  const R = 38, C = 2 * Math.PI * R
-  return (
-    <svg viewBox="0 0 96 96" className="size-[92px] shrink-0 -rotate-90" aria-hidden>
-      <circle cx="48" cy="48" r={R} fill="none" strokeWidth="9" className="stroke-bg/15" />
-      <circle cx="48" cy="48" r={R} fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-bg transition-[stroke-dashoffset] duration-700" strokeDasharray={C} strokeDashoffset={C * (1 - (pct ?? 0) / 100)} />
-    </svg>
-  )
-}
-
-function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
-  return (
-    <div className="px-3 py-4 text-center">
-      <p className={cx('text-[26px] font-semibold leading-none tracking-tight', tone)}>{value}</p>
-      <p className="mt-1.5 text-[12px] text-sub">{label}</p>
-    </div>
-  )
-}
-
 function Bar({ pct, tone = 'bg-accent' }: { pct: number | null; tone?: string }) {
   return (
     <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100}>
@@ -169,70 +161,95 @@ function Bar({ pct, tone = 'bg-accent' }: { pct: number | null; tone?: string })
   )
 }
 
-function Overview({ r, period }: { r: ReturnType<typeof useRecap>; period: Period }) {
+function Overview({ r, period, pro, onUpgrade, finished }: { r: ReturnType<typeof useRecap>; period: Period; pro: boolean; onUpgrade: () => void; finished: { id: string; title: string; completedAt: number | null }[] }) {
+  const tz = useTz()
   const t = r.tasks
   const empty = t.received === 0 && t.completed === 0 && r.attendance.total === 0 && t.remaining === 0
   const max = Math.max(1, ...r.buckets.flatMap((b) => [b.created, b.completed]))
+  const label = 'text-[11px] font-medium uppercase tracking-[0.1em] text-sub'
   return (
-    <div className="space-y-4">
-      <div className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-bg">
-        <div className="flex items-center gap-5">
-          <Ring pct={t.rate} />
-          <div className="min-w-0">
-            <p className="text-[13px] font-medium opacity-60">Tasks finished</p>
-            <p className="mt-0.5 text-[44px] font-semibold leading-none tracking-tight">{t.rate === null ? '–' : `${t.rate}%`}</p>
-            <div className="mt-2 text-[12px] opacity-80"><Delta now={t.rate} before={r.prevTasks.rate} unit="%" dark /></div>
+    <div className="space-y-6 pt-1">
+      <section>
+        <p className={label}>Tasks finished</p>
+        <p className="mt-1.5 text-[52px] font-light leading-none tracking-[-0.04em]">{t.rate === null ? '–' : <>{t.rate}<span className="ml-0.5 text-[22px] text-sub">%</span></>}</p>
+        <div className="mt-3.5 h-[2px] overflow-hidden rounded-full bg-line">
+          <div className="h-full rounded-full bg-ink transition-[width] duration-700" style={{ width: `${t.rate ?? 0}%` }} />
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-3 text-[12px] text-sub">
+          <span>{t.planned === 0 ? 'Nothing due yet.' : `${t.plannedDone} of ${t.planned} due ${period === 'day' ? 'today' : 'this ' + period}`}</span>
+          {pro && <Delta now={t.rate} before={r.prevTasks.rate} unit="%" />}
+        </div>
+      </section>
+
+      <section className="grid grid-cols-3 border-y border-line py-3.5 text-center">
+        {[['Done', t.completed, ''], ['To do', t.remaining, ''], ['Late', t.overdue, t.overdue ? 'text-error' : '']].map(([l, v, tone], i) => (
+          <div key={l as string} className={cx(i > 0 && 'border-l border-line')}>
+            <p className={cx('text-[22px] font-light leading-none tracking-tight', tone as string)}>{v}</p>
+            <p className="mt-1.5 text-[11.5px] text-sub">{l}</p>
           </div>
-        </div>
-        <p className="mt-4 text-[12.5px] leading-snug opacity-60">{t.planned === 0 ? 'Nothing was due in this period yet.' : `You finished ${t.plannedDone} of ${t.planned} tasks due ${period === 'day' ? 'today' : 'this ' + period}.`}</p>
-      </div>
-
-      <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
-        <Stat label="Done" value={t.completed} tone="text-success" />
-        <Stat label="To do" value={t.remaining} />
-        <Stat label="Late" value={t.overdue} tone={t.overdue ? 'text-error' : undefined} />
-      </div>
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {[["Added", t.received], ["Handed in", t.submitted], ["Cancelled", t.cancelled]].map(([l, v]) => (
-          <span key={l as string} className="shrink-0 rounded-full bg-muted px-3.5 py-2 text-[13px] text-sub"><b className="mr-1.5 font-semibold text-ink">{v}</b>{l}</span>
         ))}
-      </div>
+      </section>
 
-      <Card className="p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-[15px] font-semibold tracking-tight">Added vs finished</p>
-          <span className="flex items-center gap-3 text-xs text-sub">
-            <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-ink/25" />Added</span>
-            <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-accent" />Finished</span>
-          </span>
-        </div>
-        <svg viewBox={`0 0 ${r.buckets.length * 20} 84`} className="h-28 w-full" role="img" aria-label="Created and completed per day">
-          {r.buckets.map((b, i) => (
-            <g key={i} transform={`translate(${i * 20 + 3} 0)`}>
-              <rect x="0" width="6" rx="3" y={70 - (b.created / max) * 64} height={Math.max(b.created ? 4 : 0, (b.created / max) * 64)} className="fill-ink/25" />
-              <rect x="7" width="6" rx="3" y={70 - (b.completed / max) * 64} height={Math.max(b.completed ? 4 : 0, (b.completed / max) * 64)} className="fill-accent" />
-              {(r.buckets.length <= 12 || i % 5 === 0) && <text x="6.5" y="82" textAnchor="middle" className="fill-sub" fontSize="7">{b.label}</text>}
-            </g>
-          ))}
-        </svg>
-      </Card>
+      {finished.length > 0 && (
+        <section>
+          <p className={label}>Finished {period === 'day' ? 'today' : 'this ' + period}</p>
+          <div className="mt-2 divide-y divide-line">
+            {finished.slice(0, pro ? 50 : 5).map((i) => (
+              <div key={i.id} className="flex items-center gap-3 py-2.5">
+                <Check size={15} className="shrink-0 text-success" strokeWidth={2.4} />
+                <span className="min-w-0 flex-1 truncate text-[14px]">{i.title}</span>
+                <span className="shrink-0 text-xs text-sub">{fmtDateShort(new Date(i.completedAt!), tz)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <div className="flex items-center justify-between rounded-card border border-line bg-surface px-5 py-4 shadow-card">
+      {pro && (
+        <section>
+          <div className="flex items-center justify-between">
+            <p className={label}>Added and finished</p>
+            <span className="flex items-center gap-3 text-[11px] text-sub">
+              <span className="inline-flex items-center gap-1"><i className="size-1.5 rounded-full bg-ink/20" />Added</span>
+              <span className="inline-flex items-center gap-1"><i className="size-1.5 rounded-full bg-ink" />Finished</span>
+            </span>
+          </div>
+          <svg viewBox={`0 0 ${r.buckets.length * 20} 84`} className="mt-2 h-20 w-full" role="img" aria-label="Added and finished">
+            {r.buckets.map((b, i) => (
+              <g key={i} transform={`translate(${i * 20 + 4} 0)`}>
+                <rect x="0" width="4" rx="2" y={70 - (b.created / max) * 64} height={Math.max(b.created ? 4 : 0, (b.created / max) * 64)} className="fill-ink/20" />
+                <rect x="6" width="4" rx="2" y={70 - (b.completed / max) * 64} height={Math.max(b.completed ? 4 : 0, (b.completed / max) * 64)} className="fill-ink" />
+                {(r.buckets.length <= 12 || i % 5 === 0) && <text x="5" y="82" textAnchor="middle" className="fill-sub" fontSize="7">{b.label}</text>}
+              </g>
+            ))}
+          </svg>
+          <p className="mt-1.5 text-[12px] text-sub">{t.received} added · {t.submitted} handed in · {t.cancelled} cancelled</p>
+        </section>
+      )}
+
+      <section className="flex items-end justify-between border-t border-line pt-4">
         <div>
-          <p className="text-[15px] font-medium">Attendance</p>
-          <p className="text-xs text-sub">{r.attendance.pct === null ? 'Nothing recorded yet' : `${r.attendance.present} present, ${r.attendance.absent} absent`}</p>
+          <p className={label}>Attendance</p>
+          <p className="mt-1 text-[12px] text-sub">{r.attendance.pct === null ? 'Nothing recorded yet' : `${r.attendance.present} present · ${r.attendance.absent} absent`}</p>
         </div>
-        <p className="text-[22px] font-semibold tracking-tight">{r.attendance.pct === null ? '–' : `${r.attendance.pct}%`}</p>
-      </div>
+        <p className="text-[22px] font-light leading-none tracking-tight">{r.attendance.pct === null ? '–' : `${r.attendance.pct}%`}</p>
+      </section>
 
-      {empty && <p className="px-2 pb-2 text-center text-sm text-sub">Nothing here yet. Add a reminder or task and your numbers will show up here.</p>}
+      {!pro && (
+        <button onClick={onUpgrade} className="tap flex w-full items-center justify-between text-[13px] font-medium text-accent">
+          <span className="inline-flex items-center gap-2"><Lock size={14} />Unlock charts, history and more</span>
+          <ChevronRight size={16} />
+        </button>
+      )}
+
+      {empty && <p className="text-center text-sm text-sub">Add a reminder or task and your numbers will show up here.</p>}
     </div>
   )
 }
 
 /* ------------------------------ attendance ------------------------------ */
 
-function AttendanceTab({ r, cat, period, anchor }: { r: ReturnType<typeof useRecap>; cat: string; period: Period; anchor: string | null }) {
+function AttendanceTab({ r, cat, period, anchor, pro }: { r: ReturnType<typeof useRecap>; cat: string; period: Period; anchor: string | null; pro: boolean }) {
   const tz = useTz()
   const actions = useActions()
   const all = useApp((s) => s.attendance)
@@ -252,7 +269,7 @@ function AttendanceTab({ r, cat, period, anchor }: { r: ReturnType<typeof useRec
             <p className="text-[13px] font-medium text-sub">You attended</p>
             <p className="mt-1 text-[40px] font-semibold leading-none tracking-tight">{a.pct === null ? '–' : `${a.pct}%`}</p>
           </div>
-          <Delta now={a.pct} before={r.prevAttendance.pct} unit="%" />
+          {pro && <Delta now={a.pct} before={r.prevAttendance.pct} unit="%" />}
         </div>
         <div className="mt-4"><Bar pct={a.pct} tone="bg-success" /></div>
         <p className="mt-2 text-xs text-sub">Based on the classes and meetings you marked present or absent.</p>
@@ -266,7 +283,15 @@ function AttendanceTab({ r, cat, period, anchor }: { r: ReturnType<typeof useRec
         </div>
       </Card>
 
-      <Button variant="primary" icon={Plus} className="w-full" onClick={() => setEdit('new')}>Record a class or meeting</Button>
+      {pro ? (
+        <Button variant="primary" icon={Plus} className="w-full" onClick={() => setEdit('new')}>Record a class or meeting</Button>
+      ) : (
+        <Link to="/plan" className="tap flex items-center gap-3 rounded-card border border-dashed border-line bg-surface px-5 py-4">
+          <span className="grid size-9 place-items-center rounded-full bg-muted"><Lock size={16} /></span>
+          <span className="flex-1"><span className="block text-[15px] font-medium">Record and edit attendance</span><span className="block text-xs text-sub">Add classes and meetings, and mark them present or absent, with Pro.</span></span>
+          <ChevronRight size={16} className="text-sub" />
+        </Link>
+      )}
 
       {rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-sub">No attendance recorded for this period.</p>
@@ -275,27 +300,27 @@ function AttendanceTab({ r, cat, period, anchor }: { r: ReturnType<typeof useRec
           {rows.map((row) => (
             <div key={row.id} className="flex items-center gap-3 px-4 py-3">
               <span className={cx('size-2.5 shrink-0 rounded-full', STATUS_TONE[row.status])} />
-              <button className="tap min-w-0 flex-1 text-left" onClick={() => setEdit(row)}>
+              <button disabled={!pro} className="tap min-w-0 flex-1 text-left" onClick={() => setEdit(row)}>
                 <p className="truncate text-[15px] font-medium">{row.title}</p>
                 <p className="truncate text-xs text-sub">{ATTENDANCE_KIND_LABEL[row.kind]} · {fmtDateShort(row.occurred_at, tz)}, {fmtTime(row.occurred_at, tz)}{row.category_id ? ` · ${categories.find((c) => c.id === row.category_id)?.name ?? ''}` : ''}</p>
               </button>
-              <div className="flex gap-1">
+              {pro ? <div className="flex gap-1">
                 {(['present', 'absent', 'not_counted'] as const).map((s) => (
                   <button key={s} aria-label={`Mark ${ATTENDANCE_LABEL[s]}`} aria-pressed={row.status === s} onClick={() => actions.saveAttendance({ ...row, status: s })} className={cx('tap grid size-8 place-items-center rounded-full border text-[11px] font-semibold', row.status === s ? 'border-ink bg-ink text-bg' : 'border-line text-sub')}>
                     {s === 'present' ? 'P' : s === 'absent' ? 'A' : 'N'}
                   </button>
                 ))}
-              </div>
+              </div> : <span className="text-xs font-medium text-sub">{ATTENDANCE_LABEL[row.status]}</span>}
             </div>
           ))}
         </Card>
       )}
-      {edit && <AttendanceSheet key={edit === 'new' ? 'new' : edit.id} row={edit === 'new' ? null : edit} defaultCat={cat === 'all' ? null : cat} onClose={() => setEdit(null)} />}
+      {edit && <AttendanceSheet pro={pro} key={edit === 'new' ? 'new' : edit.id} row={edit === 'new' ? null : edit} defaultCat={cat === 'all' ? null : cat} onClose={() => setEdit(null)} />}
     </div>
   )
 }
 
-function AttendanceSheet({ row, defaultCat, onClose }: { row: AttendanceRow | null; defaultCat: string | null; onClose: () => void }) {
+function AttendanceSheet({ pro, row, defaultCat, onClose }: { pro: boolean; row: AttendanceRow | null; defaultCat: string | null; onClose: () => void }) {
   const tz = useTz()
   const actions = useActions()
   const categories = useApp((s) => s.categories).filter((c) => !c.archived_at)
@@ -332,11 +357,11 @@ function AttendanceSheet({ row, defaultCat, onClose }: { row: AttendanceRow | nu
             <Field label="Time"><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputCls} /></Field>
           </div>
           <Segmented value={status} onChange={setStatus} options={(['present', 'absent', 'not_counted'] as const).map((s) => ({ value: s, label: ATTENDANCE_LABEL[s] }))} />
-          <div className="flex flex-wrap gap-1.5">
+          {pro && <div className="flex flex-wrap gap-1.5">
             <Chip active={category === null} onClick={() => setCategory(null)}>No category</Chip>
             {categories.map((c) => <Chip key={c.id} active={category === c.id} onClick={() => setCategory(c.id)}><span className="size-2 rounded-full" style={{ background: c.color }} />{c.name}</Chip>)}
-          </div>
-          <Field label="Description (optional)"><input value={desc} onChange={(e) => setDesc(e.target.value)} className={inputCls} /></Field>
+          </div>}
+          {pro && <Field label="Description (optional)"><input value={desc} onChange={(e) => setDesc(e.target.value)} className={inputCls} /></Field>}
         </div>
       </Sheet>
       <Confirm open={del} title="Delete this record?" body="It will no longer count toward your attendance." confirmLabel="Delete" onCancel={() => setDel(false)} onConfirm={() => { if (row) actions.deleteAttendance(row.id); setDel(false); onClose() }} />
