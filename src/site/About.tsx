@@ -178,7 +178,7 @@ export default function AboutPage() {
   const play = () => { if (PLAY_URL) window.open(PLAY_URL, '_blank', 'noopener'); else { setSoon(true); window.setTimeout(() => setSoon(false), 2200) } }
 
   return (
-    <div className="min-h-dvh bg-[#f7f9fc] text-ink [&_*]:select-none" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('[role=dialog]')) burst(e.clientX, e.clientY) }}>
+    <div className="min-h-dvh overflow-x-clip bg-[#f7f9fc] text-ink [&_*]:select-none" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('[role=dialog]')) burst(e.clientX, e.clientY) }}>
       <header className="sticky top-0 z-30 border-b border-black/5 bg-[#f7f9fc]">
         <div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between px-5">
           <button onClick={start} aria-label="Back" className="tap pop-btn flex items-center gap-2 text-[17px] font-semibold tracking-tight">

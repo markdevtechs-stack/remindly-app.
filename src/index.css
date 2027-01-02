@@ -362,3 +362,11 @@ img {
 @media (prefers-reduced-motion: reduce) {
   .panel-in, .panel-out, .done-fill, .done-tick, .done-burst, .strike-in { animation-duration: 1ms; animation-delay: 0s; }
 }
+
+/* No sideways page drift and no pinch zoom: the app scrolls straight up and down. */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+  overscroll-behavior-x: none;
+}
