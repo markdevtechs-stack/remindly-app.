@@ -69,7 +69,7 @@ export default function LoginPage() {
         <div className="absolute -bottom-32 left-10 size-[340px] rounded-full bg-[#d6f3e6]/70 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto flex h-full w-full max-w-[420px] flex-col px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),28px)]">
+      <div className="relative mx-auto flex h-full w-full max-w-[420px] flex-col min-[1100px]:justify-center min-[1100px]:gap-10 px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),28px)]">
         {/* brand */}
         <div className="anim-fade pt-6 text-center max-[780px]:pt-2">
           <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-white shadow-[0_8px_24px_rgba(37,99,235,0.22)]">
@@ -79,8 +79,31 @@ export default function LoginPage() {
           <p className="mx-auto mt-1.5 max-w-[300px] text-[15px] leading-snug text-sub max-[720px]:hidden">Everything you need to remember, from every app, in one calm place.</p>
         </div>
 
-        {/* floating preview cards */}
-        <div ref={slot} className="flex min-h-0 flex-1 items-center justify-center overflow-hidden py-1">
+        {/* wide screens: the preview cards float on both sides of the form instead of above it */}
+        <div aria-hidden className="pointer-events-none fixed inset-0 hidden min-[1100px]:block">
+          {SHOWCASE.map((c, i) => {
+            const logo = logoFor(c.id)
+            const pos = [
+              'left-[calc(50%-500px)] top-[calc(50%-50px)] -rotate-3',
+              'left-[calc(50%+230px)] top-[calc(50%+20px)] rotate-2',
+              'left-[calc(50%-470px)] top-[calc(50%+110px)] rotate-1',
+            ][i]
+            return (
+              <div key={c.id} className={`login-float absolute ${pos} flex w-[260px] items-center gap-3 rounded-[22px] border border-white/80 bg-white/70 p-3.5 shadow-[0_14px_40px_rgba(40,60,120,0.12)] backdrop-blur-xl`} style={{ animationDelay: `${-i * 1.7}s` }}>
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white shadow-sm">
+                  {logo ? <img src={logo} alt="" className="size-6 object-contain" /> : <CalendarCheck size={18} />}
+                </span>
+                <span className="min-w-0 text-left">
+                  <span className="block text-[11px] font-medium uppercase tracking-wider text-sub">{c.label}</span>
+                  <span className="block truncate text-[13.5px] font-medium">{c.line}</span>
+                </span>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* floating preview cards (phones and narrow windows) */}
+        <div ref={slot} className="flex min-h-0 flex-1 min-[1100px]:hidden items-center justify-center overflow-hidden py-1">
         <div aria-hidden className="relative mx-auto shrink-0" style={{ width: 340 * Math.max(scale, 0.4), height: 176 * Math.max(scale, 0.4), display: scale < 0.4 ? 'none' : undefined }}>
         <div className="absolute left-0 top-0 h-[176px] w-[340px] origin-top-left" style={{ transform: `scale(${Math.max(scale, 0.4)})` }}>
           {SHOWCASE.map((c, i) => {
@@ -174,7 +197,7 @@ export default function LoginPage() {
           )}
         </div>
 
-        <div className="mt-auto pt-6 text-center max-[780px]:pt-3">
+        <div className="mt-auto min-[1100px]:mt-0 pt-6 text-center max-[780px]:pt-3">
           <p className="flex items-center justify-center gap-1.5 text-xs text-sub">
             <ShieldCheck size={14} /> Your data is private to you. Calendars and mail are only read after you connect them.
           </p>
