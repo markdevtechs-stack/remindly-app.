@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bell, Calendar, Check, ChartNoAxesColumn, Inbox, Repeat, Search, Users, X } from 'lucide-react'
+import homeShot from './img/home.jpg'
 import brand from '../assets/brand.png'
 import classroom from '../assets/logos/google_classroom.png'
 import teams from '../assets/logos/teams.png'
@@ -216,35 +217,25 @@ export default function AboutPage() {
           </div>
 
           {/* phone */}
-          <div className="site-phone-in relative mx-auto w-[270px]" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 2, y: ((e.clientY - r.top) / r.height - 0.5) * 2 }) }} onPointerLeave={() => setTilt({ x: 0, y: 0 })} style={{ transform: `translateY(${py * -50}px) perspective(900px) rotateX(${py * 8 - tilt.y * 6}deg) rotateY(${tilt.x * 8}deg)`, transition: 'transform .25s ease-out' }}>
+          <div className="site-phone-in relative mx-auto mt-8 mb-8 w-[270px]" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 2, y: ((e.clientY - r.top) / r.height - 0.5) * 2 }) }} onPointerLeave={() => setTilt({ x: 0, y: 0 })} style={{ transform: `translateY(${py * -50}px) perspective(900px) rotateX(${py * 8 - tilt.y * 6}deg) rotateY(${tilt.x * 8}deg)`, transition: 'transform .25s ease-out' }}>
             <div aria-hidden className="absolute inset-x-6 -bottom-6 top-10 rounded-full bg-[#9db8ff]/50 blur-3xl" />
-            <div className="relative overflow-hidden rounded-[42px] border-[7px] border-[#111] bg-[#fbfbfb] shadow-2xl">
-              <i className="absolute left-1/2 top-2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-[#111]" />
-              <div className="px-4 pb-5 pt-11">
-                <p className="text-[10px] font-medium uppercase tracking-widest text-sub">Saturday, January 2</p>
-                <p className="mt-1 text-[22px] font-semibold tracking-tight">Good evening.</p>
-                <div className="mt-4 rounded-2xl border border-line bg-white p-3 shadow-sm">
-                  <p className="mb-2 text-[10px] font-medium text-sub">This week</p>
-                  <div className="grid grid-cols-7 gap-1 text-center text-[10px]">
-                    {[2, 3, 4, 5, 6, 7, 8].map((d, i) => <span key={d} className={cx('rounded-full py-1.5 font-semibold', i === 0 && 'bg-ink text-white')}>{d}</span>)}
-                  </div>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {[['Essay draft', 'Due tomorrow'], ['Team sync', 'In 3 hours'], ['Dentist', 'Friday 3:00 PM']].map(([t, w]) => (
-                    <div key={t} className="flex items-center gap-2.5 rounded-xl border border-line bg-white px-3 py-2.5">
-                      <span className="size-4 rounded-full border-2 border-[#d4d4d8]" />
-                      <span className="flex-1 text-[11.5px] font-medium">{t}</span>
-                      <span className="text-[9.5px] text-sub">{w}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+            {/* side buttons: action + volume on the left, power on the right */}
+            <i aria-hidden className="absolute -left-[2px] top-[86px] h-[14px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
+            <i aria-hidden className="absolute -left-[2px] top-[122px] h-[28px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
+            <i aria-hidden className="absolute -left-[2px] top-[158px] h-[28px] w-[2px] rounded-l-full bg-[#3a3a3f]" />
+            <i aria-hidden className="absolute -right-[2px] top-[136px] h-[44px] w-[2px] rounded-r-full bg-[#3a3a3f]" />
+            {/* outer layer: the phone's metal frame. inner layer: the black border around the display */}
+            <div className="relative rounded-[42px] bg-gradient-to-b from-[#55555b] via-[#2b2b30] to-[#4a4a50] p-[2px] shadow-2xl">
+            <div className="relative overflow-hidden rounded-[40px] border-[4px] border-[#0b0b0d] bg-[#fbfbfb]">
+              <i aria-hidden className="absolute left-1/2 top-[10px] z-10 h-[17px] w-[64px] -translate-x-1/2 rounded-full bg-[#111]" />
+                            <img src={homeShot} alt="The Remindly Home screen" width={720} height={1558} className="block w-full" draggable={false} />
             </div>
-            <div className="site-chip-f absolute -left-14 top-24 flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 text-[11.5px] shadow-xl max-md:-left-6">
+            </div>
+            <div className="site-chip-f absolute -right-5 -top-11 flex items-center gap-2 rounded-2xl bg-white px-2.5 py-2 text-[11px] shadow-xl md:-right-14">
               <span className="grid size-7 place-items-center rounded-full bg-[#e8f0ff] text-accent"><Bell size={14} /></span>
               <span><b className="block">Essay due soon</b><span className="text-sub">in 1 hour</span></span>
             </div>
-            <div className="site-chip-f absolute -right-12 bottom-24 flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 text-[11.5px] shadow-xl max-md:-right-5" style={{ animationDelay: '-2s' }}>
+            <div className="site-chip-f absolute -bottom-9 -left-5 flex items-center gap-2 rounded-2xl bg-white px-2.5 py-2 text-[11px] shadow-xl md:-left-14" style={{ animationDelay: '-2s' }}>
               <span className="grid size-7 place-items-center rounded-full bg-[#dff5ea] text-[#1f9d6b]"><Check size={14} strokeWidth={3} /></span>
               <span><b className="block">Read chapter 4</b><span className="text-sub">Finished</span></span>
             </div>
