@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Bell, Calendar, Check, ChevronLeft, ChartNoAxesColumn, Inbox, Repeat, Search, Users, X } from 'lucide-react'
+import { Bell, Calendar, Check, ChartNoAxesColumn, Inbox, Repeat, Search, Users, X } from 'lucide-react'
 import brand from '../assets/brand.png'
 import classroom from '../assets/logos/google_classroom.png'
 import teams from '../assets/logos/teams.png'
@@ -107,6 +107,12 @@ const STEPS: [string, string, string][] = [
   ['3', 'Check in', 'See what you finished and what is next.'],
 ]
 
+/** Put the real Google Play link here when the app is published. Until then the button says "Coming soon". */
+const PLAY_URL = ''
+const PLAY = (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6"><path fill="#00d2ff" d="M3.6 2.3c-.3.3-.5.8-.5 1.4v16.6c0 .6.2 1.1.5 1.4l.1.1 9.3-9.3v-.2L3.7 2.2z" /><path fill="#ffce00" d="M16.1 15.2l-3.1-3.1v-.2l3.1-3.1.1.1 3.7 2.1c1 .6 1 1.5 0 2.1l-3.7 2.1z" /><path fill="#ff3a44" d="M16.2 15.1L13 12 3.6 21.4c.3.4.9.4 1.6.1l11-6.4" /><path fill="#00f076" d="M16.2 8.9l-11-6.3c-.7-.4-1.3-.3-1.6.1L13 12z" /></svg>
+)
+
 const STACK = [classroom, teams, gcal, outlook, gmail]
 
 const INFO: Record<string, [string, string]> = {
@@ -116,7 +122,21 @@ const INFO: Record<string, [string, string]> = {
   terms: ['Terms of use', 'Please use Remindly respectfully. Replace this with your full terms before launch.'],
 }
 
-function Reveal({ children, i = 0, className }: { children: ReactNode; i?: number; className?: string }) {
+/** A little pop of dots where you tap. */
+function burst(x: number, y: number, colors = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899']) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  for (let k = 0; k < 10; k++) {
+    const d = document.createElement('i')
+    const size = 5 + Math.random() * 6
+    Object.assign(d.style, { position: 'fixed', left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${size}px`, borderRadius: '99px', background: colors[k % colors.length], pointerEvents: 'none', zIndex: '60' })
+    document.body.appendChild(d)
+    const a = (Math.PI * 2 * k) / 10 + Math.random() * 0.5
+    const r = 40 + Math.random() * 40
+    d.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(0)`, opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => d.remove()
+  }
+}
+
+function Reveal({ children, i = 0, className, v = 'pop' }: { children: ReactNode; i?: number; className?: string; v?: 'pop' | 'left' | 'right' | 'up' }) {
   const ref = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'' | 'in' | 'out-up'>('')
   useEffect(() => {
@@ -127,7 +147,7 @@ function Reveal({ children, i = 0, className }: { children: ReactNode; i?: numbe
     return () => io.disconnect()
   }, [])
   return (
-    <div ref={ref} className={cx('site-rv', state, className)} style={{ ['--i' as string]: i }}>
+    <div ref={ref} data-v={v} className={cx('site-rv', state, className)} style={{ ['--i' as string]: i }}>
       {children}
     </div>
   )
@@ -136,6 +156,7 @@ function Reveal({ children, i = 0, className }: { children: ReactNode; i?: numbe
 export default function AboutPage() {
   const [info, setInfo] = useState<string | null>(null)
   const [py, setPy] = useState(0)
+  const [tilt, setTilt] = useState({ x: 0, y: 0 })
 
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]')
@@ -152,17 +173,18 @@ export default function AboutPage() {
 
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const start = () => window.location.assign('/')
+  const [soon, setSoon] = useState(false)
+  const play = () => { if (PLAY_URL) window.open(PLAY_URL, '_blank', 'noopener'); else { setSoon(true); window.setTimeout(() => setSoon(false), 2200) } }
 
   return (
-    <div className="min-h-dvh bg-[#f7f9fc] text-ink [&_*]:select-none">
-      <header className="sticky top-0 z-30 border-b border-black/5 bg-[#f7f9fc]/80 backdrop-blur-xl">
+    <div className="min-h-dvh bg-[#f7f9fc] text-ink [&_*]:select-none" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('[role=dialog]')) burst(e.clientX, e.clientY) }}>
+      <header className="sticky top-0 z-30 border-b border-black/5 bg-[#f7f9fc]">
         <div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between px-5">
-          <button onClick={start} aria-label="Back" className="tap flex items-center gap-2 text-[17px] font-semibold tracking-tight">
-            <ChevronLeft size={20} className="-ml-1 text-sub md:hidden" />
+          <button onClick={start} aria-label="Back" className="tap pop-btn flex items-center gap-2 text-[17px] font-semibold tracking-tight">
             <img src={brand} alt="" className="size-6 object-contain" />
             Remindly
           </button>
-          <button onClick={start} className="tap rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-white">Open the app</button>
+          <button onClick={() => scrollTo('site-download')} className="tap pop-btn rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-white">Get the app</button>
         </div>
       </header>
 
@@ -186,15 +208,15 @@ export default function AboutPage() {
             <Reveal i={2}><p className="mt-5 max-w-[460px] text-[17px] leading-relaxed text-sub">{SITE.sub}</p></Reveal>
             <Reveal i={3}>
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button onClick={start} className="tap rounded-full bg-ink px-6 py-3.5 text-[15px] font-medium text-white shadow-lg">Get started</button>
-                <button onClick={() => scrollTo('site-features')} className="tap rounded-full border border-black/10 bg-white px-6 py-3.5 text-[15px] font-medium">See how it works</button>
+                <button onClick={start} className="tap pop-btn shine rounded-full bg-ink px-6 py-3.5 text-[15px] font-medium text-white shadow-lg">Get started</button>
+                <button onClick={() => scrollTo('site-features')} className="tap pop-btn rounded-full border border-black/10 bg-white px-6 py-3.5 text-[15px] font-medium">See how it works</button>
               </div>
               <p className="mt-3 text-[12.5px] text-sub">Free to use. Pro adds more.</p>
             </Reveal>
           </div>
 
           {/* phone */}
-          <div className="relative mx-auto w-[270px]" style={{ transform: `translateY(${py * -50}px) rotateX(${py * 8}deg)` }}>
+          <div className="site-phone-in relative mx-auto w-[270px]" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 2, y: ((e.clientY - r.top) / r.height - 0.5) * 2 }) }} onPointerLeave={() => setTilt({ x: 0, y: 0 })} style={{ transform: `translateY(${py * -50}px) perspective(900px) rotateX(${py * 8 - tilt.y * 6}deg) rotateY(${tilt.x * 8}deg)`, transition: 'transform .25s ease-out' }}>
             <div aria-hidden className="absolute inset-x-6 -bottom-6 top-10 rounded-full bg-[#9db8ff]/50 blur-3xl" />
             <div className="relative overflow-hidden rounded-[42px] border-[7px] border-[#111] bg-[#fbfbfb] shadow-2xl">
               <i className="absolute left-1/2 top-2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-[#111]" />
@@ -244,7 +266,7 @@ export default function AboutPage() {
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {INTRO.map(([n, t, s], i) => (
             <Reveal key={n} i={i}>
-              <div className="rounded-[24px] border border-black/5 bg-white p-6 text-left shadow-sm">
+              <div className="lift rounded-[24px] border border-black/5 bg-white p-6 text-left shadow-sm">
                 <span className="grid size-8 place-items-center rounded-full bg-ink text-[13px] font-semibold text-white">{n}</span>
                 <p className="mt-4 text-[17px] font-semibold tracking-tight">{t}</p>
                 <p className="mt-1.5 text-[14px] leading-snug text-sub">{s}</p>
@@ -260,15 +282,15 @@ export default function AboutPage() {
         <div className="mt-12 space-y-16">
           {FEATURES.map((f, i) => (
             <article key={f.title} className={cx('grid items-center gap-8 md:grid-cols-2 md:gap-14', i % 2 === 1 && 'md:[&>*:first-child]:order-2')}>
-              <Reveal>
-                <span className="grid size-11 place-items-center rounded-2xl bg-white shadow-sm">{f.icon}</span>
+              <Reveal v={i % 2 ? 'right' : 'left'}>
+                <span className="site-ico grid size-11 place-items-center rounded-2xl bg-white shadow-sm">{f.icon}</span>
                 <h3 className="mt-4 text-[24px] font-semibold tracking-tight">{f.title}</h3>
                 <p className="mt-2 text-[15.5px] leading-relaxed text-sub">{f.text}</p>
                 <ul className="mt-4 space-y-2">
                   {f.bullets.map((b) => <li key={b} className="flex items-center gap-2.5 text-[14.5px]"><Check size={15} className="shrink-0 text-[#1f9d6b]" strokeWidth={2.6} />{b}</li>)}
                 </ul>
               </Reveal>
-              <Reveal i={1}><div className="rounded-[28px] bg-gradient-to-br from-[#e6eeff] to-[#efe8ff] p-6">{f.mock}</div></Reveal>
+              <Reveal i={1} v={i % 2 ? 'left' : 'right'}><div className="site-mock rounded-[28px] bg-gradient-to-br from-[#e6eeff] to-[#efe8ff] p-6">{f.mock}</div></Reveal>
             </article>
           ))}
         </div>
@@ -277,7 +299,7 @@ export default function AboutPage() {
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {MORE.map((m, i) => (
             <Reveal key={m.title} i={i}>
-              <div className="h-full rounded-[24px] border border-black/5 bg-white p-5 shadow-sm">
+              <div className="lift h-full rounded-[24px] border border-black/5 bg-white p-5 shadow-sm">
                 <span className="grid size-9 place-items-center rounded-xl bg-[#f1f3f8]">{m.icon}</span>
                 <p className="mt-3 text-[16px] font-semibold tracking-tight">{m.title}</p>
                 <p className="mt-1 text-[14px] leading-snug text-sub">{m.text}</p>
@@ -287,7 +309,7 @@ export default function AboutPage() {
         </div>
         <Reveal i={1}>
           <div className="mt-6 flex items-center justify-center -space-x-2">
-            {STACK.map((src) => <span key={src} className="grid size-11 place-items-center rounded-full border-2 border-[#f7f9fc] bg-white shadow-sm"><img src={src} alt="" className="size-5 object-contain" /></span>)}
+            {STACK.map((src) => <span key={src} className="lift grid size-11 place-items-center rounded-full border-2 border-[#f7f9fc] bg-white shadow-sm"><img src={src} alt="" className="size-5 object-contain" /></span>)}
           </div>
         </Reveal>
       </section>
@@ -298,7 +320,7 @@ export default function AboutPage() {
         <div className="mt-10 grid gap-8 md:grid-cols-3">
           {STEPS.map(([n, t, s], i) => (
             <Reveal key={n} i={i} className="text-center">
-              <span className="mx-auto grid size-12 place-items-center rounded-full bg-white text-[18px] font-semibold shadow-md">{n}</span>
+              <span className="lift mx-auto grid size-12 place-items-center rounded-full bg-white text-[18px] font-semibold shadow-md">{n}</span>
               <p className="mt-4 text-[18px] font-semibold tracking-tight">{t}</p>
               <p className="mx-auto mt-1 max-w-[240px] text-[14.5px] text-sub">{s}</p>
             </Reveal>
@@ -307,12 +329,28 @@ export default function AboutPage() {
       </section>
 
       {/* cta */}
-      <section className="px-5 pb-16">
+      <section id="site-download" className="scroll-mt-16 px-5 pb-16">
         <Reveal>
-          <div className="mx-auto max-w-[1040px] rounded-[32px] bg-ink px-6 py-14 text-center text-white">
-            <h2 className="text-[28px] font-semibold tracking-tight md:text-[36px]">Everything to remember. One calm place.</h2>
-            <p className="mx-auto mt-3 max-w-[420px] text-[15px] text-white/65">Free to start. No card needed.</p>
-            <button onClick={start} className="tap mt-7 rounded-full bg-white px-7 py-3.5 text-[15px] font-medium text-ink">Get started</button>
+          <div className="cta-card relative mx-auto max-w-[1040px] overflow-hidden rounded-[36px] bg-[#0b0b0f] px-6 py-16 text-center text-white md:py-20">
+            <div aria-hidden className="pointer-events-none absolute inset-0">
+              <i className="cta-orb left-[-60px] top-[-80px] size-[260px] bg-[#3b82f6]/45" />
+              <i className="cta-orb right-[-70px] bottom-[-90px] size-[280px] bg-[#8b5cf6]/40" style={{ animationDelay: '-4s' }} />
+              <i className="cta-orb left-[40%] top-[55%] size-[160px] bg-[#10b981]/25" style={{ animationDelay: '-7s' }} />
+              <span className="site-chip-f absolute left-5 top-10 hidden items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-[12px] backdrop-blur-sm md:flex"><Bell size={14} />Essay due in 1 hour</span>
+              <span className="site-chip-f absolute bottom-10 right-8 hidden items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-[12px] backdrop-blur-sm md:flex" style={{ animationDelay: '-2.5s' }}><Check size={14} />Read chapter 4 finished</span>
+            </div>
+            <div className="relative">
+              <span className="cta-icon mx-auto grid size-16 place-items-center rounded-[22px] bg-white shadow-[0_12px_40px_rgba(59,130,246,.5)]"><img src={brand} alt="" className="size-9 object-contain" /></span>
+              <h2 className="mx-auto mt-7 max-w-[560px] text-balance text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] md:text-[42px]">Everything to remember. One calm place.</h2>
+              <p className="mx-auto mt-4 max-w-[380px] text-[15.5px] leading-relaxed text-white/60">Free to start. No card needed.</p>
+              <button onClick={play} className="tap pop-btn shine mt-9 inline-flex items-center gap-3.5 rounded-2xl bg-white py-3.5 pl-5 pr-7 text-left text-ink shadow-[0_10px_34px_rgba(255,255,255,.18)]">
+                {PLAY}
+                <span className="leading-tight"><small className="block text-[10.5px] font-medium uppercase tracking-[0.08em] text-sub">Get it on</small><b className="text-[19px] font-semibold tracking-tight">Google Play</b></span>
+              </button>
+              <div className="mt-5 h-8">
+                <span className={cx('inline-block rounded-full bg-white/10 px-3.5 py-1.5 text-[12.5px] text-white/80 transition-all duration-300', soon ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0')}>Coming soon to Google Play</span>
+              </div>
+            </div>
           </div>
         </Reveal>
       </section>
@@ -325,7 +363,7 @@ export default function AboutPage() {
             <p className="mt-2 max-w-[260px] text-[13.5px] text-sub">{SITE.tagline}.</p>
           </div>
           {[
-            ['Product', [['Features', () => scrollTo('site-features')], ['Open the app', start]]],
+            ['Product', [['Features', () => scrollTo('site-features')], ['Get the app', () => scrollTo('site-download')]]],
             ['Company', [['About', () => setInfo('about')], ['Contact', () => setInfo('contact')]]],
             ['Legal', [['Privacy', () => setInfo('privacy')], ['Terms', () => setInfo('terms')]]],
           ].map(([h, links]) => (
