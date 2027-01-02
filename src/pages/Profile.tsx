@@ -1,38 +1,34 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, ChevronRight, LogOut, Settings, Shield, Trash2 } from 'lucide-react'
-import { useApp, useStore, useUi } from '../state/app'
+import { Camera, ChevronRight, LogOut, Pencil, Settings, Shield } from 'lucide-react'
+import { useApp, useUi } from '../state/app'
 import { useAuth } from '../state/auth'
-import { Button, Card, Confirm, PageHeader } from '../components/ui'
+import { Button, Card, PageHeader } from '../components/ui'
 import { Avatar } from '../components/Avatar'
 import { clearAvatar, saveAvatar, useAvatar } from '../lib/avatar'
 
 export default function ProfilePage() {
-  const { user, mode, signOut, deleteAccount } = useAuth()
-  const store = useStore()
+  const { user, mode, signOut, updateName } = useAuth()
   const { toast } = useUi()
   const plan = useApp((s) => s.plan)
-  const [confirmDel, setConfirmDel] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   const name = user?.name?.trim() || 'You'
   const photo = useAvatar(user?.id)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const cancelled = useRef(false)
+  const saveName = async () => {
+    if (!editing || cancelled.current) return
+    setEditing(false)
+    const next = draft.trim()
+    if (!next || next === user?.name) return
+    const err = await updateName(next)
+    if (err) toast(err, 'error')
+  }
   const fileRef = useRef<HTMLInputElement>(null)
   const pick = async (f: File | undefined) => {
     if (!f || !user) return
     const err = await saveAvatar(user.id, f)
     toast(err ?? 'Photo updated', err ? 'error' : 'ok')
-  }
-
-  const doDelete = async () => {
-    setDeleting(true)
-    const err = await deleteAccount()
-    setDeleting(false)
-    if (err) {
-      toast(err, 'error')
-      setConfirmDel(false)
-      return
-    }
-    store.actions.wipeLocal()
   }
 
   return (
@@ -52,8 +48,32 @@ export default function ProfilePage() {
             Remove photo
           </button>
         )}
-        <h2 className="mt-4 text-[22px] font-semibold tracking-tight">{name}</h2>
-        <p className="mt-0.5 text-sm text-sub">{user?.email ?? 'Saved on this device'}</p>
+        {editing ? (
+          <input
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={() => void saveName()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+              if (e.key === 'Escape') {
+                cancelled.current = true
+                setEditing(false)
+              }
+            }}
+            maxLength={40}
+            enterKeyHint="done"
+            aria-label="Name"
+            className="mt-4 w-full max-w-[280px] border-0 bg-transparent p-0 text-center text-[22px] font-semibold tracking-tight caret-accent outline-none"
+          />
+        ) : (
+          <button onClick={() => { cancelled.current = false; setDraft(user?.name ?? ''); setEditing(true) }} aria-label="Edit name" className="tap mt-4 inline-flex items-center gap-2">
+            <h2 className="text-[22px] font-semibold tracking-tight">{name}</h2>
+            <Pencil size={15} className="text-sub" />
+          </button>
+        )}
+        {user?.email && <p className="mt-0.5 text-sm text-sub">{user.email}</p>}
         <Link to="/plan" className="tap mt-3 inline-flex items-center gap-1 rounded-full bg-muted px-3.5 py-1.5 text-[13px] font-medium">
           {plan === 'pro' ? 'Remindly Pro' : 'Free plan'} <ChevronRight size={14} className="text-sub" />
         </Link>
@@ -71,9 +91,6 @@ export default function ProfilePage() {
         <Button className="w-full" icon={LogOut} onClick={() => void signOut()}>
           {mode === 'device' ? 'Switch user' : 'Sign out'}
         </Button>
-        <Button variant="danger" className="w-full" icon={Trash2} onClick={() => setConfirmDel(true)}>
-          Delete account and data
-        </Button>
       </div>
 
       <p className="flex items-start justify-center gap-2 px-4 text-center text-xs text-sub">
@@ -82,8 +99,6 @@ export default function ProfilePage() {
           Remindly only stores what you create{mode === 'supabase' ? ', in your private account' : ', in this browser'}. Nothing is read from an app until you connect it and approve its permissions.
         </span>
       </p>
-
-      <Confirm open={confirmDel} title="Delete your account?" body="This permanently deletes your account and every reminder, event and setting. This can't be undone." confirmLabel={deleting ? 'Deleting…' : 'Delete everything'} onCancel={() => setConfirmDel(false)} onConfirm={() => void doDelete()} />
     </div>
   )
 }

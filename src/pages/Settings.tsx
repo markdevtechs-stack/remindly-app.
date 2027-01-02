@@ -3,8 +3,10 @@ import { useLocation } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Moon, Palette } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useActions, useApp } from '../state/app'
-import { Card, CircleBtn, Disclosure, IconTile, PageHeader, Segmented, Switch, cx } from '../components/ui'
+import { Trash2 } from 'lucide-react'
+import { useActions, useApp, useStore, useUi } from '../state/app'
+import { useAuth } from '../state/auth'
+import { Button, Card, CircleBtn, Confirm, Disclosure, IconTile, PageHeader, Segmented, Switch, cx } from '../components/ui'
 import { STATUS_TEXT, statusOf } from '../components/AppCard'
 import { EXTERNAL_PROVIDERS, PROVIDERS, logoFor } from '../lib/providers'
 import { offsetLabel } from '../lib/time'
@@ -16,6 +18,22 @@ const presetLabel = (p: number[]) => (p.length === 0 ? 'No reminder' : p.map((o)
 
 export default function SettingsPage() {
   const actions = useActions()
+  const store = useStore()
+  const { toast } = useUi()
+  const { deleteAccount } = useAuth()
+  const [confirmDel, setConfirmDel] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const doDelete = async () => {
+    setDeleting(true)
+    const err = await deleteAccount()
+    setDeleting(false)
+    if (err) {
+      toast(err, 'error')
+      setConfirmDel(false)
+      return
+    }
+    store.actions.wipeLocal()
+  }
   const prefs = useApp((s) => s.prefs)
   const integrations = useApp((s) => s.integrations)
   const [open, setOpen] = useState<string | null>(null)
@@ -128,9 +146,14 @@ export default function SettingsPage() {
         </Group>
       </section>
 
-      <p className="px-2 text-center text-xs text-sub">
-        Account, sync and data are in <Link to="/profile" className="font-medium text-accent">Profile</Link>.
-      </p>
+      <section>
+        <Heading>Data</Heading>
+        <Button variant="danger" className="w-full" icon={Trash2} onClick={() => setConfirmDel(true)}>
+          Delete account and data
+        </Button>
+      </section>
+
+      <Confirm open={confirmDel} title="Delete your account?" body="This permanently deletes your account and every reminder, event and setting. This can't be undone." confirmLabel={deleting ? 'Deleting…' : 'Delete everything'} onCancel={() => setConfirmDel(false)} onConfirm={() => void doDelete()} />
     </div>
   )
 }

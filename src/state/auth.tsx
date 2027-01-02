@@ -11,6 +11,7 @@ interface AuthCtx {
   signIn(email: string, password: string): Promise<string | null>
   signUp(email: string, password: string, name: string): Promise<string | null>
   startOnDevice(name: string): void
+  updateName(name: string): Promise<string | null>
   signOut(): Promise<void>
   deleteAccount(): Promise<string | null>
 }
@@ -64,6 +65,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(u)
   }, [])
 
+  const updateName = useCallback(async (name: string) => {
+    const clean = name.trim()
+    if (!clean) return 'Enter a name.'
+    if (supabase) {
+      const { error } = await supabase.auth.updateUser({ data: { name: clean } })
+      if (error) return error.message
+    } else {
+      const raw = localStorage.getItem(LOCAL_KEY)
+      if (raw) localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...(JSON.parse(raw) as User), name: clean }))
+    }
+    setUser((u) => (u ? { ...u, name: clean } : u))
+    return null
+  }, [])
+
   const signOut = useCallback(async () => {
     if (supabase) await supabase.auth.signOut()
     else setUser(null) // device mode: data stays on the device, user simply returns to the welcome screen
@@ -82,8 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthCtx>(
-    () => ({ user, loading, mode: isSupabaseConfigured ? 'supabase' : 'device', signIn, signUp, startOnDevice, signOut, deleteAccount }),
-    [user, loading, signIn, signUp, startOnDevice, signOut, deleteAccount],
+    () => ({ user, loading, mode: isSupabaseConfigured ? 'supabase' : 'device', signIn, signUp, startOnDevice, updateName, signOut, deleteAccount }),
+    [user, loading, signIn, signUp, startOnDevice, updateName, signOut, deleteAccount],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

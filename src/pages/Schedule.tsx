@@ -170,7 +170,7 @@ export default function SchedulePage() {
           <div className="flex items-end gap-2">
             <label className="flex-1">
               <span className="mb-1.5 block text-xs font-medium text-sub">Date</span>
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={cx(inputCls, "block min-w-0 max-w-full appearance-none text-left")} />
             </label>
             {date && (
               <Button variant="ghost" onClick={() => setDate('')}>

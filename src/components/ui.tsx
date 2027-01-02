@@ -130,7 +130,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 export const inputCls =
-  'tap h-11 w-full rounded-full border border-line bg-surface px-4 text-sm placeholder:text-sub focus:border-ink/30 focus:outline-none focus:ring-4 focus:ring-ink/5'
+  'tap h-11 w-full rounded-full border border-line bg-surface px-4 text-sm placeholder:text-sub focus:border-ink/40 focus:outline-none'
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (

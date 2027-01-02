@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ChevronDown, Sparkles } from 'lucide-react'
+import { AlertTriangle, ChevronDown } from 'lucide-react'
 import type { Kind, Recurrence } from '../types'
 import { RECURRENCE_LABEL } from '../lib/recurrence'
 import { KIND_LABEL } from '../types'
@@ -170,15 +170,14 @@ function Inner({ open, onClose, toast }: { open: boolean; onClose: () => void; t
       <div className="space-y-3 pt-1">
         {/* 1. one input */}
         <div className="relative">
-          {!edit && <Sparkles size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-accent" />}
           <input
             ref={inputRef}
             value={edit ? f.title : f.quick}
             onChange={(e) => (edit ? set('title', e.target.value) : set('quick', e.target.value, false))}
             onKeyDown={onKey}
-            placeholder={edit ? 'Title' : 'Remind me to… tomorrow at 9'}
+            placeholder={edit ? 'Title' : 'What should I remind you about?'}
             aria-label={edit ? 'Title' : 'Quick add'}
-            className={cx(inputCls, 'h-12 text-[15px]', !edit && 'pl-10')}
+            className={cx(inputCls, 'h-12 text-[15px]')}
           />
         </div>
 
