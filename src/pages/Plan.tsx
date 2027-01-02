@@ -1,11 +1,11 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Check, ChevronLeft } from 'lucide-react'
 import { useActions, useApp } from '../state/app'
 import { useAuth } from '../state/auth'
 import { Card, CircleBtn, PageHeader, Switch, cx } from '../components/ui'
 import { FREE_FEATURES, PRO_FEATURES } from '../lib/plan'
-import { PRO_PREVIEW_ALLOWED } from '../lib/features'
+import { proPreviewAllowed, setDevTools } from '../lib/features'
 
 // Display prices only. Billing is not connected, so nothing here can charge anyone.
 const PRICE = { month: { amount: '$4.99', per: 'per month', note: 'Billed monthly' }, year: { amount: '$39.99', per: 'per year', note: 'Just $3.33 a month. Save 33%' } } as const
@@ -17,9 +17,25 @@ export default function PlanPage() {
   const preview = useApp((s) => s.planPreview)
   const [cycle, setCycle] = useState<'month' | 'year'>('year')
   const price = PRICE[cycle]
+  const [params] = useSearchParams()
+  const [dev, setDev] = useState(proPreviewAllowed())
+  const taps = useRef(0)
+  useEffect(() => {
+    const q = params.get('dev')
+    if (q === '1') { setDevTools(true); setDev(true) }
+    if (q === '0') { setDevTools(false); setDev(false); actions.setPlanPreview(false) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params])
+  // tapping the page title five times turns developer mode on, for phones where typing a link is awkward
+  const titleTap = () => {
+    taps.current += 1
+    window.setTimeout(() => { taps.current = Math.max(0, taps.current - 1) }, 2500)
+    if (taps.current >= 5) { taps.current = 0; setDevTools(true); setDev(true) }
+  }
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
+      <div onClick={titleTap}>
       <PageHeader
         title="Plan"
         left={
@@ -30,6 +46,7 @@ export default function PlanPage() {
           </Link>
         }
       />
+      </div>
 
       <div className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Billing period">
         {(['month', 'year'] as const).map((c) => (
@@ -67,11 +84,11 @@ export default function PlanPage() {
         <Features items={PRO_FEATURES} />
       </Card>
 
-      {mode === 'device' || PRO_PREVIEW_ALLOWED ? (
+      {mode === 'device' || dev ? (
         <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3.5 shadow-card">
           <div>
             <p className="text-sm font-medium">Try Pro on this device</p>
-            <p className="text-xs text-sub">Developer preview on this device only. Nothing is charged.</p>
+            <p className="text-xs text-sub">Developer preview on this device only. Nothing is charged.{mode !== 'device' && <> <button className="underline" onClick={() => { setDevTools(false); setDev(false); actions.setPlanPreview(false) }}>Turn off developer mode</button></>}</p>
           </div>
           <Switch checked={preview} onChange={(v) => actions.setPlanPreview(v)} label="Try Pro on this device" />
         </div>

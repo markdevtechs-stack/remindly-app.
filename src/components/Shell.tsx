@@ -70,7 +70,7 @@ export function Shell() {
 
       {/* mobile: floating glass pill */}
       <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-[max(calc(env(safe-area-inset-bottom)-14px),8px)] z-40 flex justify-center px-5 md:hidden">
-        <div className="pointer-events-auto relative grid h-[64px] w-full max-w-[400px] grid-cols-4 items-center rounded-full bg-surface/50 px-1.5 backdrop-blur-2xl backdrop-saturate-150 nav-glass">
+        <div className="pointer-events-auto relative grid h-[64px] w-full max-w-[400px] grid-cols-4 items-center rounded-full px-1.5 nav-glass nav-liquid">
           <span
             aria-hidden
             className="pointer-events-none absolute bottom-[6px] left-1.5 top-[6px] w-[calc((100%-12px)/4)] rounded-full bg-ink/[0.08] transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,1.25,0.4,1)]"

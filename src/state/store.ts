@@ -4,7 +4,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_REMINDERS, DEFAULT_WORK_ALERTS } from '../t
 import { mergeActivities, wantsAlert } from '../lib/sync'
 import type { IncomingActivity } from '../lib/sync'
 import type { Remote, TableName } from '../lib/supabase'
-import { PRO_PREVIEW_ALLOWED } from '../lib/features'
+import { proPreviewAllowed } from '../lib/features'
 import { offsetsFor, planReminders, runTick, uid } from '../lib/reminders'
 import { browserTimezone } from '../lib/time'
 import { advanceEvent } from '../lib/recurrence'
@@ -116,7 +116,7 @@ export function createStore(user: User, remote: Remote | null) {
     plan: 'free',
     planPreview: false,
   }
-  state.planPreview = (!remote || PRO_PREVIEW_ALLOWED) && load<boolean>(k('planPreview'), false)
+  state.planPreview = (!remote || proPreviewAllowed()) && load<boolean>(k('planPreview'), false)
   state.plan = state.planPreview ? 'pro' : load<Plan>(k('plan'), 'free')
   const deliverHooks = new Set<(n: NotificationRow[]) => void>()
   const listeners = new Set<() => void>()
@@ -579,7 +579,7 @@ export function createStore(user: User, remote: Remote | null) {
     },
 
     setPlanPreview(on: boolean) {
-      if (remote && !PRO_PREVIEW_ALLOWED) return // with a real account the plan can only come from the server
+      if (remote && !proPreviewAllowed()) return // with a real account the plan can only come from the server
       save(k('planPreview'), on)
       set({ planPreview: on, plan: on ? 'pro' : 'free' })
     },

@@ -10,4 +10,21 @@ export const ASSISTANT_ENABLED = false
  * With a real account it only appears when VITE_PRO_PREVIEW=true is set at build time,
  * so real users never see it. It changes this device only and grants nothing on the server.
  */
-export const PRO_PREVIEW_ALLOWED = import.meta.env.VITE_PRO_PREVIEW === 'true'
+const DEV_KEY = 'remindly:devtools'
+/** True when the build allows it, or this device was switched to developer mode (open /plan?dev=1, or tap the plan title 5 times). */
+export function proPreviewAllowed(): boolean {
+  if (import.meta.env.VITE_PRO_PREVIEW === 'true') return true
+  try {
+    return localStorage.getItem(DEV_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+export function setDevTools(on: boolean) {
+  try {
+    if (on) localStorage.setItem(DEV_KEY, '1')
+    else localStorage.removeItem(DEV_KEY)
+  } catch {
+    /* storage unavailable */
+  }
+}
