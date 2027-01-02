@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Moon, Palette } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Moon, Palette } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Trash2 } from 'lucide-react'
 import { useActions, useApp, useStore, useUi } from '../state/app'
 import { useAuth } from '../state/auth'
-import { Button, Card, CircleBtn, Confirm, Disclosure, IconTile, PageHeader, Segmented, Switch, cx } from '../components/ui'
+import { Button, Card, CircleBtn, Confirm, Disclosure, Expand, IconTile, PageHeader, Segmented, Switch, cx } from '../components/ui'
 import { STATUS_TEXT, statusOf } from '../components/AppCard'
 import { EXTERNAL_PROVIDERS, PROVIDERS, logoFor } from '../lib/providers'
 import { OFFSET_CHOICES, offsetLabel } from '../lib/time'
 import { KIND_LABEL, ACTIVITY_LABEL } from '../types'
-import type { ActivityType, Kind } from '../types'
+import type { ActivityType, Kind, ProviderId } from '../types'
 
+const STACK: ProviderId[] = ['google_classroom', 'teams', 'google_calendar', 'outlook', 'gmail']
 const timeLabel = (o: number) => (o === 0 ? 'Starts now' : o === 1440 ? '1 day before' : o < 0 ? 'If missed' : offsetLabel(o))
 const summarize = (v: number[]) => (v.length === 0 ? 'No reminder' : [...v].sort((a, b) => b - a).map((o) => timeLabel(o).replace(' before', '')).join(', '))
 
@@ -65,7 +66,10 @@ export default function SettingsPage() {
   const loc = useLocation()
 
   useEffect(() => {
-    if (loc.hash === '#apps') document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' })
+    if (loc.hash === '#apps') {
+      setOpen('apps')
+      setTimeout(() => document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' }), 60)
+    }
   }, [loc.hash])
 
   const toggle = (k: string) => setOpen((o) => (o === k ? null : k))
@@ -87,19 +91,34 @@ export default function SettingsPage() {
 
       <section id="apps" className="scroll-mt-6">
         <Heading>Connected applications</Heading>
-        <Group>
-          {EXTERNAL_PROVIDERS.map((p) => {
-            const info = PROVIDERS[p]
-            const row = integrations.find((i) => i.provider === p)
-            const st = STATUS_TEXT[statusOf(p, row)]
-            return (
-              <Row key={p} icon={info.icon} tint={info.tint} logo={logoFor(p)} label={info.name} sub={info.category} to={`/apps/${p}`}>
-                <span className={cx('text-sm', st.tone === 'success' ? 'text-success' : st.tone === 'warning' ? 'text-warning' : 'text-accent')}>{st.tone === 'neutral' ? 'Connect' : st.text}</span>
-              </Row>
-            )
-          })}
-        </Group>
-        <Note>{connectedCount === 0 ? 'Nothing connected yet. Tap an app to connect it. You choose exactly what it can access.' : `${connectedCount} connected.`}</Note>
+        <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          <button onClick={() => toggle('apps')} aria-expanded={open === 'apps'} aria-label={`Connected applications, ${connectedCount === 0 ? 'nothing connected yet' : connectedCount + ' connected'}`} className="tap flex w-full items-center gap-3 px-4 py-5 text-left">
+            <span className="flex min-w-0 flex-1 items-center" aria-hidden>
+              {STACK.map((p, i) => (
+                <span key={p} className="grid size-[60px] shrink-0 place-items-center rounded-full border border-line bg-white shadow-sm max-[380px]:size-14" style={{ marginLeft: i === 0 ? 0 : -15, zIndex: 10 - i }}>
+                  {logoFor(p) ? <img src={logoFor(p)} alt="" className="size-9 object-contain max-[380px]:size-8" /> : <IconTile icon={PROVIDERS[p].icon} tint={PROVIDERS[p].tint} tile="" size={34} />}
+                </span>
+              ))}
+              {EXTERNAL_PROVIDERS.length > STACK.length && <span className="ml-2.5 text-sm font-medium text-sub">+{EXTERNAL_PROVIDERS.length - STACK.length}</span>}
+            </span>
+            <ChevronDown size={20} className={cx('shrink-0 text-sub transition-transform duration-300', open === 'apps' && 'rotate-180')} />
+          </button>
+          <Expand open={open === 'apps'}>
+            <div className="divide-y divide-line border-t border-line">
+              {EXTERNAL_PROVIDERS.map((p) => {
+                const info = PROVIDERS[p]
+                const row = integrations.find((i) => i.provider === p)
+                const st = STATUS_TEXT[statusOf(p, row)]
+                return (
+                  <Row key={p} icon={info.icon} tint={info.tint} logo={logoFor(p)} label={info.name} sub={info.category} to={`/apps/${p}`}>
+                    <span className={cx('text-sm', st.tone === 'success' ? 'text-success' : st.tone === 'warning' ? 'text-warning' : 'text-accent')}>{st.tone === 'neutral' ? 'Connect' : st.text}</span>
+                  </Row>
+                )
+              })}
+            </div>
+            <p className="px-4 pb-3.5 pt-2.5 text-xs text-sub">{connectedCount === 0 ? "Nothing connected yet. " : `${connectedCount} connected. `}You choose exactly what each app can access.</p>
+          </Expand>
+        </div>
       </section>
 
       <section>
@@ -142,23 +161,17 @@ export default function SettingsPage() {
       </section>
 
       <section>
-        <Heading>Appearance</Heading>
-        <Group>
-          <div className="px-4 py-3.5">
-            <p className="mb-2.5 flex items-center gap-3 text-[15px]">
-              <IconTile icon={Palette} tint="#ec4899" tile="" size={32} /> Theme
-            </p>
-            <Segmented
-              value={prefs.theme}
-              onChange={(v) => actions.savePrefs({ theme: v })}
-              options={[
-                { value: 'light', label: 'Light' },
-                { value: 'dark', label: 'Dark' },
-                { value: 'system', label: 'System' },
-              ]}
-            />
-          </div>
-        </Group>
+        <Disclosure title="Appearance" summary={{ light: 'Light', dark: 'Dark', system: 'Match my device' }[prefs.theme]} icon={Palette} open={open === 'theme'} onToggle={() => toggle('theme')}>
+          <Segmented
+            value={prefs.theme}
+            onChange={(v) => actions.savePrefs({ theme: v })}
+            options={[
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+              { value: 'system', label: 'System' },
+            ]}
+          />
+        </Disclosure>
       </section>
 
       <section>
@@ -175,9 +188,6 @@ export default function SettingsPage() {
 
 function Heading({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-2 px-2 text-[13px] font-medium text-sub">{children}</h2>
-}
-function Note({ children }: { children: React.ReactNode }) {
-  return <p className="mt-2 px-3 text-xs text-sub">{children}</p>
 }
 function Group({ children }: { children: React.ReactNode }) {
   return <Card className="divide-y divide-line overflow-hidden">{children}</Card>
