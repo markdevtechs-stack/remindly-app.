@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Suspense, lazy } from 'react'
 import { AuthProvider, useAuth } from './state/auth'
 import { StoreProvider, UiProvider } from './state/app'
@@ -7,6 +7,7 @@ import { Skeleton } from './components/ui'
 import HomePage from './pages/Home'
 import LoginPage from './pages/Login'
 
+const AboutPage = lazy(() => import('./pages/About'))
 const SchedulePage = lazy(() => import('./pages/Schedule'))
 const NotificationsPage = lazy(() => import('./pages/Notifications'))
 const StatsPage = lazy(() => import('./pages/Stats'))
@@ -19,6 +20,8 @@ const EventDetailPage = lazy(() => import('./pages/EventDetail'))
 
 function Gate() {
   const { user, loading } = useAuth()
+  const { pathname } = useLocation()
+  if (pathname === '/about') return <Suspense fallback={null}><AboutPage /></Suspense>
   if (loading) {
     return (
       <div className="mx-auto max-w-md space-y-3 p-6">
