@@ -222,7 +222,7 @@ function Inner({ open, onClose, toast }: { open: boolean; onClose: () => void; t
                   <input value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="What do you need to remember?" className={inputCls} />
                 </Field>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
                 <Field label="Date">
                   <input type="date" value={f.dateKey} onChange={(e) => set('dateKey', e.target.value)} className={inputCls} />
                 </Field>

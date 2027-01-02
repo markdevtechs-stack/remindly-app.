@@ -231,3 +231,23 @@ textarea:focus-visible {
     inset -0.5px 0 0 rgba(255, 255, 255, 0.06),
     0 8px 24px rgba(0, 0, 0, 0.4);
 }
+
+/* iOS draws date/time fields at their own width and lets them poke out of their box.
+   Make them behave like every other field. */
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+input[type='date']::-webkit-date-and-time-value,
+input[type='time']::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.25em;
+}

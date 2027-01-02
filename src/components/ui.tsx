@@ -134,7 +134,7 @@ export const inputCls =
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="mb-1.5 block text-xs font-medium text-sub">{label}</span>
       {children}
       {hint && <span className="mt-1.5 block text-xs">{hint}</span>}
