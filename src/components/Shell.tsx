@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Bell, CalendarDays, Check, CloudOff, Home, Inbox, Plus, RefreshCw, Search, TriangleAlert, X, Settings, Sparkles } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useActions, useApp, useUi } from '../state/app'
@@ -33,10 +33,10 @@ export function Shell() {
     <div className="mx-auto flex min-h-dvh max-w-[1360px]">
       {/* desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-[240px] shrink-0 flex-col px-3 py-5 md:flex">
-        <Link to="/about" aria-label="About Remindly" className="tap mb-6 flex items-center gap-2 px-3">
+        <a href="/about" aria-label="About Remindly" className="tap mb-6 flex items-center gap-2 px-3">
           <img src={brand} alt="" className="size-7 object-contain" />
           <span className="text-[15px] font-semibold tracking-tight">Remindly</span>
-        </Link>
+        </a>
         <nav className="flex flex-col gap-1">
           {TABS.slice(0, 2).map((t) => sideLink(t, 0))}
           {sideLink({ to: '/reminders', label: 'My reminders', icon: Bell, filled: HomeFilled }, 0)}

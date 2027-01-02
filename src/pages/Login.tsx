@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { ArrowRight, CalendarCheck, Eye, EyeOff, HardDrive, Lock, Mail, ShieldCheck, User } from 'lucide-react'
 import { useAuth } from '../state/auth'
@@ -64,7 +63,7 @@ export default function LoginPage() {
           <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-white shadow-[0_8px_24px_rgba(37,99,235,0.22)]">
             <img src={brand} alt="" className="size-9 object-contain" />
           </span>
-          <h1 className="mt-4 max-[780px]:mt-2.5"><Link to="/about" aria-label="About Remindly" className="tap text-[28px] font-semibold tracking-tight">Remindly</Link></h1>
+          <h1 className="mt-4 max-[780px]:mt-2.5"><a href="/about" aria-label="About Remindly" className="tap text-[28px] font-semibold tracking-tight">Remindly</a></h1>
           <p className="mx-auto mt-1.5 max-w-[300px] text-[15px] leading-snug text-sub max-[720px]:hidden">Everything you need to remember, from every app, in one calm place.</p>
         </div>
 
