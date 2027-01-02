@@ -142,7 +142,7 @@ interface UiCtx {
   openCreate(opts?: CreateOpts): void
   closeCreate(): void
   create: { open: boolean; opts: CreateOpts }
-  toasts: { id: number; msg: string; kind: 'ok' | 'error' }[]
+  toasts: { id: number; msg: string; kind: 'ok' | 'error'; out?: boolean }[]
 }
 const Ui = createContext<UiCtx | null>(null)
 
@@ -154,7 +154,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((msg: string, kind: 'ok' | 'error' = 'ok') => {
     const id = ++n.current
     setToasts((t) => [...t, { id, msg, kind }])
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200)
+    window.setTimeout(() => setToasts((t) => t.map((x) => (x.id === id ? { ...x, out: true } : x))), 3200)
+    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3480)
   }, [])
   const openCreate = useCallback((opts: CreateOpts = {}) => setCreate({ open: true, opts }), [])
   const closeCreate = useCallback(() => setCreate((c) => ({ ...c, open: false })), [])

@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Bell, CalendarDays, CloudOff, Home, Inbox, Plus, RefreshCw, Search, Settings, Sparkles } from 'lucide-react'
-import { useApp, useUi } from '../state/app'
+import { Bell, CalendarDays, Check, CloudOff, Home, Inbox, Plus, RefreshCw, Search, TriangleAlert, X, Settings, Sparkles } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useActions, useApp, useUi } from '../state/app'
 import { useAuth } from '../state/auth'
 import { CreateSheet } from './CreateSheet'
 import { Panels } from './Panels'
@@ -18,7 +19,7 @@ const TABS = [
 const SIDE_TAIL = [TABS[2], { to: '/settings', label: 'Settings', icon: Settings, filled: SettingsFilled }]
 
 export function Shell() {
-  const { openCreate, openSearch, openAssistant, toasts } = useUi()
+  const { openCreate, openSearch, openAssistant } = useUi()
   const { user } = useAuth()
   const online = useApp((s) => s.online)
   const pending = useApp((s) => s.pending)
@@ -62,19 +63,6 @@ export function Shell() {
       </aside>
 
       <main className="min-w-0 flex-1 px-4 pb-[calc(132px+env(safe-area-inset-bottom))] pt-[max(env(safe-area-inset-top),20px)] md:px-8 md:pb-12 md:pt-8 lg:px-12">
-        {!online && (
-          <div className="anim-fade mb-4 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-[13px] shadow-card">
-            <CloudOff size={15} className="shrink-0 text-warning" />
-            <span>
-              You're offline. Showing saved information{pending > 0 ? ` — ${pending} change${pending === 1 ? '' : 's'} will sync when you're back online` : ''}.
-            </span>
-          </div>
-        )}
-        {online && pending > 0 && (
-          <div className="mb-4 flex items-center gap-2 rounded-2xl bg-muted px-3.5 py-2.5 text-[13px] text-sub">
-            <RefreshCw size={14} className="animate-spin" /> Saving {pending} change{pending === 1 ? '' : 's'}…
-          </div>
-        )}
         <div key={loc.pathname} className="anim-fade">
           <Outlet />
         </div>
@@ -95,13 +83,7 @@ export function Shell() {
       <CreateSheet />
       <Panels />
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(144px+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 md:bottom-8" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={cx('anim-sheet rounded-full px-4 py-2 text-sm font-medium shadow-lg', t.kind === 'error' ? 'bg-error text-white' : 'bg-ink text-bg')}>
-            {t.msg}
-          </div>
-        ))}
-      </div>
+      <TopPanel />
     </div>
   )
 }
@@ -169,4 +151,83 @@ function tabLink({ to, label, icon: Icon, filled: Filled }: (typeof TABS)[number
       )}
     </NavLink>
   )
+}
+
+/**
+ * One notification panel at the top of the screen for everything that used to be a banner:
+ * offline, sync problems, saving, and short confirmations. It floats over the page,
+ * so the layout underneath never moves.
+ */
+function TopPanel() {
+  const { toasts } = useUi()
+  const actions = useActions()
+  const online = useApp((s) => s.online)
+  const pending = useApp((s) => s.pending)
+  const error = useApp((s) => s.error)
+
+  // "Saving" only shows if it takes a moment, so quick saves don't flash.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (pending === 0) {
+      setSlow(false)
+      return
+    }
+    const t = setTimeout(() => setSlow(true), 900)
+    return () => clearTimeout(t)
+  }, [pending])
+
+  const [dismissed, setDismissed] = useState<string | null>(null)
+  useEffect(() => {
+    if (!error) setDismissed(null)
+  }, [error])
+
+  const panel = 'nav-glass pointer-events-auto flex min-h-[60px] w-full max-w-[400px] items-center gap-3 rounded-[24px] bg-surface/65 px-4 py-3.5 text-[14px] leading-snug backdrop-blur-2xl backdrop-saturate-150'
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),10px)] z-[70] flex flex-col items-center gap-2 px-4 md:top-4" aria-live="polite">
+      <Presence show={!online} className={panel}>
+        <CloudOff size={18} className="shrink-0 text-warning" />
+        <span className="min-w-0 flex-1 font-medium">
+          You're offline. Showing saved information{pending > 0 ? `. ${pending} change${pending === 1 ? '' : 's'} will sync when you're back` : ''}.
+        </span>
+      </Presence>
+      <Presence show={online && !!error && dismissed !== error} className={panel}>
+        <TriangleAlert size={18} className="shrink-0 text-error" />
+        <span className="min-w-0 flex-1 font-medium">Couldn't sync. Showing saved information.</span>
+        <button className="tap shrink-0 font-medium text-accent" onClick={() => void actions.refresh()}>
+          Retry
+        </button>
+        <button aria-label="Dismiss" className="tap -mr-1 grid size-7 shrink-0 place-items-center rounded-full text-sub" onClick={() => setDismissed(error)}>
+          <X size={15} />
+        </button>
+      </Presence>
+      <Presence show={online && !error && slow} className={panel}>
+        <RefreshCw size={17} className="shrink-0 animate-spin text-sub" />
+        <span className="min-w-0 flex-1 font-medium">
+          Saving {pending} change{pending === 1 ? '' : 's'}…
+        </span>
+      </Presence>
+      {toasts.map((t) => (
+        <div key={t.id} className={cx(panel, t.out ? 'panel-out' : 'panel-in')}>
+          {t.kind === 'error' ? <TriangleAlert size={18} className="shrink-0 text-error" /> : <Check size={18} className="shrink-0 text-success" />}
+          <span className="min-w-0 flex-1 font-medium">{t.msg}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Keeps its children on screen for the exit animation after `show` turns false. */
+function Presence({ show, className, children }: { show: boolean; className: string; children: ReactNode }) {
+  const [mounted, setMounted] = useState(show)
+  useEffect(() => {
+    if (show) {
+      setMounted(true)
+      return
+    }
+    const t = setTimeout(() => setMounted(false), 260)
+    return () => clearTimeout(t)
+  }, [show])
+  if (!show && !mounted) return null
+  return <div className={cx(className, show ? 'panel-in' : 'panel-out')}>{children}</div>
 }

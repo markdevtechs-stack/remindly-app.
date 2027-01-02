@@ -5,6 +5,7 @@ import { useActions, useApp } from '../state/app'
 import { useAuth } from '../state/auth'
 import { Card, CircleBtn, PageHeader, Switch, cx } from '../components/ui'
 import { FREE_FEATURES, PRO_FEATURES } from '../lib/plan'
+import { PRO_PREVIEW_ALLOWED } from '../lib/features'
 
 // Display prices only. Billing is not connected, so nothing here can charge anyone.
 const PRICE = { month: { amount: '$4.99', per: 'per month', note: 'Billed monthly' }, year: { amount: '$39.99', per: 'per year', note: 'Just $3.33 a month. Save 33%' } } as const
@@ -66,11 +67,11 @@ export default function PlanPage() {
         <Features items={PRO_FEATURES} />
       </Card>
 
-      {mode === 'device' ? (
+      {mode === 'device' || PRO_PREVIEW_ALLOWED ? (
         <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3.5 shadow-card">
           <div>
             <p className="text-sm font-medium">Try Pro on this device</p>
-            <p className="text-xs text-sub">A free local preview. You are not charged.</p>
+            <p className="text-xs text-sub">Developer preview on this device only. Nothing is charged.</p>
           </div>
           <Switch checked={preview} onChange={(v) => actions.setPlanPreview(v)} label="Try Pro on this device" />
         </div>

@@ -21,7 +21,6 @@ export default function HomePage() {
   const actions = useActions()
   const hydrated = useApp((s) => s.hydrated)
   const unread = useApp((s) => s.notifications.filter((n) => n.status === 'active').length)
-  const error = useApp((s) => s.error)
   const events = useUnified()
   const remMap = useReminderMap()
   const conflicts = useConflicts(now)
@@ -179,15 +178,6 @@ export default function HomePage() {
       </header>
 
       <div className="lg:hidden">{weekCard}</div>
-
-      {error && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-error/10 px-3.5 py-2.5 text-[13px]">
-          <span>Couldn't sync: {error}. Showing saved information.</span>
-          <button className="font-medium text-accent" onClick={() => void actions.refresh()}>
-            Retry
-          </button>
-        </div>
-      )}
 
       {hydrated && hasOverview && (
         <section aria-label="Your day" className="anim-fade overflow-hidden rounded-card border border-line bg-surface shadow-card">

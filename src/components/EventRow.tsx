@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bell, BellOff, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Flag, MoreHorizontal, Pin, Repeat, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -41,11 +41,26 @@ export const EventRowItem = memo(function EventRowItem({ ev, now, tz, reminders,
   const Icon = KIND_ICON[ev.kind]
   const prov = PROVIDERS[ev.provider]
   const label = statusLabel(ev, now, tz)
-  const done = !!ev.completed_at
+  const [phase, setPhase] = useState<'idle' | 'check' | 'leave'>('idle')
+  const done = !!ev.completed_at || phase !== 'idle'
   const time = ev.ends_at ? `${fmtTime(ev.starts_at, tz)} – ${fmtTime(ev.ends_at, tz)}` : fmtTime(ev.starts_at, tz)
   const rs = reminderSummary(reminders, done)
   const canToggle = ev.provider === 'personal' && !!onToggle
+  const toggle = () => {
+    if (!onToggle) return
+    if (ev.completed_at || phase !== 'idle') return onToggle(ev.id, false)
+    // play the celebration first, then let the row glide out, then save
+    setPhase('check')
+    navigator.vibrate?.(12)
+    window.setTimeout(() => setPhase('leave'), 560)
+    window.setTimeout(() => {
+      onToggle(ev.id, true)
+      setPhase('idle')
+    }, 880)
+  }
   return (
+    <div className={cx('grid min-w-0 transition-[grid-template-rows,opacity] duration-300 ease-out', phase === 'leave' ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]')}>
+    <div className={cx('min-h-0', phase === 'leave' && 'overflow-hidden')}>
     <div
       className={cx(
         'tap lift group flex items-center gap-3 rounded-card border border-line bg-surface shadow-card p-4 hover:bg-muted/70',
@@ -55,10 +70,22 @@ export const EventRowItem = memo(function EventRowItem({ ev, now, tz, reminders,
       {canToggle ? (
         <button
           aria-label={done ? 'Mark as not done' : 'Mark as done'}
-          onClick={() => onToggle!(ev.id, !done)}
-          className={cx('tap grid size-10 shrink-0 place-items-center rounded-full', done ? 'text-success' : 'text-sub hover:text-accent')}
+          onClick={toggle}
+          className={cx('tap relative grid size-10 shrink-0 place-items-center rounded-full', done ? 'text-success' : 'text-sub hover:text-accent')}
         >
-          {done ? <CheckCircle2 size={22} /> : <Circle size={22} strokeWidth={1.6} />}
+          {phase === 'check' || phase === 'leave' ? (
+            <>
+              <span aria-hidden className="done-burst absolute size-6 rounded-full border-2 border-success" />
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="done-fill">
+                <circle cx="12" cy="12" r="10" fill="currentColor" />
+                <path d="M7.5 12.5l3 3 6-6.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="done-tick" />
+              </svg>
+            </>
+          ) : done ? (
+            <CheckCircle2 size={22} />
+          ) : (
+            <Circle size={22} strokeWidth={1.6} />
+          )}
         </button>
       ) : (
         <span className="grid size-10 shrink-0 place-items-center rounded-full" style={{ background: prov.tile, color: prov.tint }}>
@@ -67,7 +94,7 @@ export const EventRowItem = memo(function EventRowItem({ ev, now, tz, reminders,
       )}
       <Link to={`/event/${ev.id}`} className="min-w-0 flex-1 outline-offset-4">
         <div className="flex items-center gap-2">
-          <p className={cx('truncate text-[15px] font-medium', done && 'text-sub line-through')}>{ev.title}</p>
+          <p className={cx('truncate text-[15px] font-medium', done && 'text-sub', ev.completed_at ? 'line-through' : done && 'strike-in')}>{ev.title}</p>
           {ev.important && !done && <span className="size-1.5 shrink-0 rounded-full bg-warning" title="Important" />}
           {ev.pinned && <Pin size={12} className="shrink-0 text-accent" aria-label="Pinned" />}
         </div>
@@ -94,6 +121,8 @@ export const EventRowItem = memo(function EventRowItem({ ev, now, tz, reminders,
           <MoreHorizontal size={18} />
         </button>
       )}
+    </div>
+    </div>
     </div>
   )
 })

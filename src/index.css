@@ -293,3 +293,45 @@ textarea,
 img {
   -webkit-user-drag: none;
 }
+
+/* Top panel: drops in with a soft spring, lifts away when done. */
+@keyframes panel-in {
+  0% { transform: translateY(-24px) scale(0.96); opacity: 0; }
+  60% { transform: translateY(3px) scale(1.008); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes panel-out {
+  to { transform: translateY(-18px) scale(0.97); opacity: 0; }
+}
+.panel-in { animation: panel-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.panel-out { animation: panel-out 260ms cubic-bezier(0.4, 0, 1, 1) both; }
+
+/* Completing a task: the circle fills, the tick draws itself, a ring bursts out. */
+@keyframes done-fill {
+  0% { transform: scale(0.4); opacity: 0; }
+  55% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes done-tick {
+  from { stroke-dashoffset: 22; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes done-burst {
+  from { transform: scale(0.7); opacity: 0.55; }
+  to { transform: scale(2.1); opacity: 0; }
+}
+@keyframes strike {
+  from { background-size: 0% 1.5px; }
+  to { background-size: 100% 1.5px; }
+}
+.done-fill { animation: done-fill 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.done-tick { stroke-dasharray: 22; animation: done-tick 320ms 120ms ease-out both; }
+.done-burst { animation: done-burst 560ms ease-out both; }
+.strike-in {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 100% 1.5px;
+  animation: strike 360ms 140ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-in, .panel-out, .done-fill, .done-tick, .done-burst, .strike-in { animation-duration: 1ms; animation-delay: 0s; }
+}
