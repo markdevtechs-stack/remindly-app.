@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Camera, ChevronRight, LogOut, Pencil, Settings, Shield } from 'lucide-react'
+import { Camera, ChevronRight, LogOut, Pencil, Settings, Shield } from 'lucide-react'
 import { useApp, useUi } from '../state/app'
 import { useAuth } from '../state/auth'
 import { Button, Card, PageHeader } from '../components/ui'
@@ -80,11 +80,6 @@ export default function ProfilePage() {
       </div>
 
       <Card className="divide-y divide-line overflow-hidden">
-        <Link to="/stats" className="tap flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50">
-          <BarChart3 size={18} className="shrink-0 text-sub" />
-          <span className="flex-1 text-[15px]">Statistics</span>
-          <ChevronRight size={16} className="text-sub" />
-        </Link>
         <Link to="/settings" className="tap flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50">
           <Settings size={18} className="shrink-0 text-sub" />
           <span className="flex-1 text-[15px]">Settings</span>
