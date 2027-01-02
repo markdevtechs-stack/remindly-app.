@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Minus, Pencil, Plus, Search, Settings2, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Pencil, Plus, Search, Settings2, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
 import { useActions, useApp, useNow, useTz } from '../state/app'
 import { Button, Card, CircleBtn, Confirm, Field, PageHeader, Segmented, Sheet, cx, inputCls } from '../components/ui'
 import { useRecap } from '../lib/useStats'
@@ -54,20 +54,18 @@ export default function StatsPage() {
         }
       />
 
-      <Segmented value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Overview' }, { value: 'attendance', label: 'Attendance' }, { value: 'history', label: 'History' }]} />
+      <div className="flex items-center gap-2">
+        <ViewMenu tab={tab} setTab={setTab} period={period} setPeriod={(p) => { setPeriod(p); setAnchor(null) }} />
+      </div>
 
       {tab !== 'history' && (
-        <>
-          <div className="flex items-center gap-2">
-            <Segmented className="flex-1" value={period} onChange={(p) => { setPeriod(p); setAnchor(null) }} options={PERIODS} />
-          </div>
-          <div className="flex items-center justify-between px-1">
-            <button aria-label="Previous" onClick={() => go(-1)} className="tap grid size-9 place-items-center rounded-full hover:bg-muted"><ChevronLeft size={20} /></button>
-            <button onClick={() => setAnchor(null)} disabled={isCurrent && anchor === null} className="tap text-[15px] font-semibold tracking-tight">{r.range.label}</button>
-            <button aria-label="Next" onClick={() => go(1)} disabled={isCurrent} className="tap grid size-9 place-items-center rounded-full hover:bg-muted disabled:opacity-30"><ChevronRight size={20} /></button>
-          </div>
-        </>
+        <div className="flex items-center justify-between">
+          <button aria-label="Previous" onClick={() => go(-1)} className="tap grid size-9 place-items-center rounded-full hover:bg-muted"><ChevronLeft size={19} /></button>
+          <button onClick={() => setAnchor(null)} className="tap whitespace-nowrap text-center text-[14px] font-semibold tracking-tight">{r.range.label}</button>
+          <button aria-label="Next" onClick={() => go(1)} disabled={isCurrent} className="tap grid size-9 place-items-center rounded-full hover:bg-muted disabled:opacity-30"><ChevronRight size={19} /></button>
+        </div>
       )}
+
 
       <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar">
         <Chip active={cat === 'all'} onClick={() => setCat('all')}>All</Chip>
@@ -90,6 +88,40 @@ export default function StatsPage() {
   )
 }
 
+function ViewMenu({ tab, setTab, period, setPeriod }: { tab: Tab; setTab: (t: Tab) => void; period: Period; setPeriod: (p: Period) => void }) {
+  const [open, setOpen] = useState(false)
+  const tabs: { value: Tab; label: string }[] = [{ value: 'overview', label: 'Overview' }, { value: 'attendance', label: 'Attendance' }, { value: 'history', label: 'History' }]
+  const item = (on: boolean, label: string, click: () => void) => (
+    <button key={label} role="option" aria-selected={on} onClick={click} className={cx('tap flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[14px]', on ? 'bg-muted font-semibold' : 'hover:bg-muted/60')}>
+      {label}
+      {on && <Check size={15} />}
+    </button>
+  )
+  return (
+    <div className="relative">
+      {open && <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />}
+      <button onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} className="tap relative z-40 inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface pl-4 pr-3 text-[14px] font-semibold tracking-tight shadow-card">
+        {tabs.find((t) => t.value === tab)?.label}
+        {tab !== 'history' && <span className="font-medium text-sub">{PERIODS.find((p) => p.value === period)?.label}</span>}
+        <ChevronDown size={16} className={cx('text-sub transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div role="listbox" className="anim-fade absolute left-0 top-12 z-40 w-[220px] rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
+          <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-sub">Show</p>
+          {tabs.map((t) => item(t.value === tab, t.label, () => setTab(t.value)))}
+          {tab !== 'history' && (
+            <>
+              <div className="mx-2 my-1.5 h-px bg-line" />
+              <p className="px-3 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wide text-sub">Period</p>
+              {PERIODS.map((p) => item(p.value === period, p.label, () => setPeriod(p.value)))}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button onClick={onClick} className={cx('tap inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium', active ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-sub hover:bg-muted')}>
@@ -98,8 +130,8 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   )
 }
 
-function Delta({ now, before, unit = '', invert = false }: { now: number | null; before: number | null; unit?: string; invert?: boolean }) {
-  if (now === null || before === null) return <span className="text-xs text-sub">No earlier data</span>
+function Delta({ now, before, unit = '', invert = false, dark = false }: { now: number | null; before: number | null; unit?: string; invert?: boolean; dark?: boolean }) {
+  if (now === null || before === null) return <span className={cx('text-xs', dark ? 'opacity-60' : 'text-sub')}>No earlier data</span>
   const d = now - before
   if (d === 0) return <span className="inline-flex items-center gap-1 text-xs text-sub"><Minus size={12} /> Same as before</span>
   const good = invert ? d < 0 : d > 0
@@ -111,19 +143,29 @@ function Delta({ now, before, unit = '', invert = false }: { now: number | null;
   )
 }
 
-function Bar({ pct, tone = 'bg-accent' }: { pct: number | null; tone?: string }) {
+function Ring({ pct }: { pct: number | null }) {
+  const R = 38, C = 2 * Math.PI * R
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100}>
-      <div className={cx('h-full rounded-full transition-[width] duration-500', tone)} style={{ width: `${pct ?? 0}%` }} />
+    <svg viewBox="0 0 96 96" className="size-[92px] shrink-0 -rotate-90" aria-hidden>
+      <circle cx="48" cy="48" r={R} fill="none" strokeWidth="9" className="stroke-bg/15" />
+      <circle cx="48" cy="48" r={R} fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-bg transition-[stroke-dashoffset] duration-700" strokeDasharray={C} strokeDashoffset={C * (1 - (pct ?? 0) / 100)} />
+    </svg>
+  )
+}
+
+function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
+  return (
+    <div className="px-3 py-4 text-center">
+      <p className={cx('text-[26px] font-semibold leading-none tracking-tight', tone)}>{value}</p>
+      <p className="mt-1.5 text-[12px] text-sub">{label}</p>
     </div>
   )
 }
 
-function Num({ label, value, tone }: { label: string; value: number | string; tone?: string }) {
+function Bar({ pct, tone = 'bg-accent' }: { pct: number | null; tone?: string }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-card">
-      <p className={cx('text-[26px] font-semibold leading-none tracking-tight', tone)}>{value}</p>
-      <p className="mt-1.5 text-[12.5px] text-sub">{label}</p>
+    <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cx('h-full rounded-full transition-[width] duration-500', tone)} style={{ width: `${pct ?? 0}%` }} />
     </div>
   )
 }
@@ -134,25 +176,27 @@ function Overview({ r, period }: { r: ReturnType<typeof useRecap>; period: Perio
   const max = Math.max(1, ...r.buckets.flatMap((b) => [b.created, b.completed]))
   return (
     <div className="space-y-4">
-      <Card className="p-5">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-[13px] font-medium text-sub">Productivity</p>
-            <p className="mt-1 text-[40px] font-semibold leading-none tracking-tight">{t.rate === null ? 'None' : `${t.rate}%`}</p>
+      <div className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-bg">
+        <div className="flex items-center gap-5">
+          <Ring pct={t.rate} />
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium opacity-60">Productivity</p>
+            <p className="mt-0.5 text-[44px] font-semibold leading-none tracking-tight">{t.rate === null ? 'None' : `${t.rate}%`}</p>
+            <div className="mt-2 text-[12px] opacity-80"><Delta now={t.rate} before={r.prevTasks.rate} unit="%" dark /></div>
           </div>
-          <Delta now={t.rate} before={r.prevTasks.rate} unit="%" />
         </div>
-        <div className="mt-4"><Bar pct={t.rate} /></div>
-        <p className="mt-2 text-xs text-sub">{t.planned === 0 ? 'Nothing was due in this period.' : `${t.plannedDone} of ${t.planned} due ${period === 'day' ? 'today' : 'this ' + period} finished. Cancelled items are left out.`}</p>
-      </Card>
+        <p className="mt-4 text-[12.5px] leading-snug opacity-60">{t.planned === 0 ? 'Nothing was due in this period.' : `${t.plannedDone} of ${t.planned} due ${period === 'day' ? 'today' : 'this ' + period} finished. Cancelled items are left out.`}</p>
+      </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Num label="Received or created" value={t.received} />
-        <Num label="Completed" value={t.completed} tone="text-success" />
-        <Num label="Still open" value={t.remaining} />
-        <Num label="Overdue" value={t.overdue} tone={t.overdue ? 'text-error' : undefined} />
-        <Num label="Assignments submitted" value={t.submitted} />
-        <Num label="Cancelled" value={t.cancelled} />
+      <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
+        <Stat label="Completed" value={t.completed} tone="text-success" />
+        <Stat label="Open" value={t.remaining} />
+        <Stat label="Overdue" value={t.overdue} tone={t.overdue ? 'text-error' : undefined} />
+      </div>
+      <div className="flex gap-2 overflow-x-auto no-scrollbar">
+        {[['Received', t.received], ['Submitted', t.submitted], ['Cancelled', t.cancelled]].map(([l, v]) => (
+          <span key={l as string} className="shrink-0 rounded-full bg-muted px-3.5 py-2 text-[13px] text-sub"><b className="mr-1.5 font-semibold text-ink">{v}</b>{l}</span>
+        ))}
       </div>
 
       <Card className="p-5">
