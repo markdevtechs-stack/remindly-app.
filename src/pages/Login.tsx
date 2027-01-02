@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CalendarCheck, Eye, EyeOff, HardDrive, Lock, Mail, ShieldCheck, User } from 'lucide-react'
 import { useAuth } from '../state/auth'
 import { logoFor } from '../lib/providers'
@@ -19,6 +19,18 @@ const bare = 'min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder
 export default function LoginPage() {
   const { mode, signIn, signUp, startOnDevice } = useAuth()
   const [tab, setTab] = useState<'in' | 'up'>('in')
+  // the preview cards shrink to whatever room is left between the title and the form, and step aside if there is almost none
+  const slot = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(1)
+  useEffect(() => {
+    const el = slot.current
+    if (!el) return
+    const measure = () => setScale(Math.min(1, (el.clientHeight - 8) / 176))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -68,8 +80,9 @@ export default function LoginPage() {
         </div>
 
         {/* floating preview cards */}
-        <div className="flex min-h-0 flex-1 items-center justify-center py-2">
-        <div aria-hidden className="relative mx-auto h-[176px] w-full max-w-[340px] shrink-0 max-[780px]:origin-center max-[780px]:scale-[0.86] max-[720px]:scale-[0.8]">
+        <div ref={slot} className="flex min-h-0 flex-1 items-center justify-center overflow-hidden py-1">
+        <div aria-hidden className="relative mx-auto shrink-0" style={{ width: 340 * Math.max(scale, 0.4), height: 176 * Math.max(scale, 0.4), display: scale < 0.4 ? 'none' : undefined }}>
+        <div className="absolute left-0 top-0 h-[176px] w-[340px] origin-top-left" style={{ transform: `scale(${Math.max(scale, 0.4)})` }}>
           {SHOWCASE.map((c, i) => {
             const logo = logoFor(c.id)
             const pos = ['left-0 top-0 -rotate-2', 'right-0 top-[58px] rotate-1', 'left-4 top-[116px] -rotate-1'][i]
@@ -85,6 +98,7 @@ export default function LoginPage() {
               </div>
             )
           })}
+        </div>
         </div>
         </div>
 
