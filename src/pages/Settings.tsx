@@ -124,7 +124,7 @@ export default function SettingsPage() {
       <section>
         <Heading>Reminders</Heading>
         <Group>
-          <Row icon={Moon} tint="#6366f1" label="Quiet hours" sub={prefs.quiet_enabled ? `${prefs.quiet_start} to ${prefs.quiet_end}` : 'Pause alerts at night'}>
+          <Row plain icon={Moon} tint="#6366f1" label="Quiet hours" sub={prefs.quiet_enabled ? `${prefs.quiet_start} to ${prefs.quiet_end}` : 'Pause alerts at night'}>
             <Switch checked={prefs.quiet_enabled} onChange={(v) => actions.savePrefs({ quiet_enabled: v })} label="Quiet hours" />
           </Row>
           {prefs.quiet_enabled && (
@@ -193,11 +193,15 @@ function Group({ children }: { children: React.ReactNode }) {
   return <Card className="divide-y divide-line overflow-hidden">{children}</Card>
 }
 
-function Row({ icon: Icon, tint, label, sub, to, logo, avatar, children }: { icon: LucideIcon; tint: string; label: string; sub?: string; to?: string; logo?: string; avatar?: string; children?: React.ReactNode }) {
+function Row({ icon: Icon, tint, label, sub, to, logo, avatar, plain, children }: { icon: LucideIcon; tint: string; label: string; sub?: string; to?: string; logo?: string; avatar?: string; plain?: boolean; children?: React.ReactNode }) {
   const inner = (
     <>
       {avatar ? (
         <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-[15px] font-semibold text-bg">{avatar}</span>
+      ) : plain ? (
+        <span aria-hidden className="grid size-[34px] shrink-0 place-items-center">
+          <Icon size={22} strokeWidth={1.7} className="text-sub" />
+        </span>
       ) : (
         <IconTile icon={Icon} tint={tint} tile="" size={34} logo={logo} />
       )}
